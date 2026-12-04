@@ -2514,7 +2514,7 @@
     const XQ = Ul => Ul == null || isNaN(Ul) ? "n/a" : "$" + Math.round(Ul).toLocaleString("en-US");
     const XN = "RealMLS";
     const XJ = "Parallel Search";
-    const Xr = "https://mcp.fbsdata.com/mcp";
+    const Xr = "https://mcp.flexmls.com/mcp";
     let XM = null;
     let Xx = null;
     const Xj = {
