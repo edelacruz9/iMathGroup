@@ -1,11 +1,11 @@
 # The team MLS relay
 
-One small Cloudflare Worker on Elliot's free account serves every agent on the website. It exists because the Flexmls MCP server (`mcp.fbsdata.com`) only answers approved apps like Claude, never a web page.
+One small Cloudflare Worker on Elliot's free account serves every agent on the website. It exists because the Flexmls MCP server (`mcp.flexmls.com`) only answers approved apps like Claude, never a web page.
 
 What it does:
 
 - **Sign in.** `Connect my MLS` opens `relay/auth/start`, which sends the agent to the real Flexmls sign in page (standard OAuth with PKCE). The password is typed only on Flexmls. The resulting tokens go back to that agent's own browser and nowhere else.
-- **Forward.** The Studio's read-only MLS calls go to `relay/tool/<name>` with the agent's token, and the relay makes the matching MCP call to `mcp.fbsdata.com`. Results come back in the same shape the Claude runtime returns, so the Studio code does not care which runtime it is on.
+- **Forward.** The Studio's read-only MLS calls go to `relay/tool/<name>` with the agent's token, and the relay makes the matching MCP call to `mcp.flexmls.com`. Results come back in the same shape the Claude runtime returns, so the Studio code does not care which runtime it is on.
 
 It stores and logs nothing, has no secrets, and only answers the origins in `ALLOWED_ORIGINS`. Only the eight read-only tools the Studio uses are forwarded.
 
