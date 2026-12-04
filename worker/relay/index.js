@@ -1,17 +1,18 @@
 // iMath MLS relay. One copy, deployed to Elliot's free Cloudflare account, serves the whole team.
 //
-// Why it exists: the Flexmls MCP server (mcp.fbsdata.com) only answers approved apps like Claude,
+// Why it exists: the Flexmls MCP server (mcp.flexmls.com; it moved from mcp.fbsdata.com in late 2026)
+// only answers approved apps like Claude,
 // never a web page, so the GitHub Pages Studio cannot reach it directly. This relay does two jobs:
 //   1. /auth/*  Signs an agent in with their OWN Flexmls login (standard OAuth with PKCE against
-//      mcp.fbsdata.com). The tokens go back to that agent's browser and nowhere else.
-//   2. /tool/*  Turns the Studio's simple tool calls into MCP calls to mcp.fbsdata.com, sending
+//      mcp.flexmls.com). The tokens go back to that agent's browser and nowhere else.
+//   2. /tool/*  Turns the Studio's simple tool calls into MCP calls to mcp.flexmls.com, sending
 //      the agent's own token. Results come back in the same shape the Claude runtime returns.
 //
 // The relay stores and logs NOTHING: no tokens, no passwords, no searches. Passwords are typed
 // only on the Flexmls sign in page. Vars: ALLOWED_ORIGINS (comma separated page origins).
 // Optional var UPSTREAM overrides the MCP server address (used only by the local tests).
 
-const DEFAULT_UPSTREAM = "https://mcp.fbsdata.com";
+const DEFAULT_UPSTREAM = "https://mcp.flexmls.com";
 const SCOPE = "openid RESO FBS";
 const PROTOCOL = "2025-06-18";
 
@@ -74,7 +75,7 @@ async function authStart(url, env) {
   });
   const regBody = await reg.json().catch(() => ({}));
   if (!reg.ok || !regBody.client_id) {
-    throw Object.assign(new Error("The MLS sign in service refused the relay's registration."), { status: 502 });
+    throw Object.assign(new Error("The MLS sign in service refused the relay's registration (answered " + reg.status + ")."), { status: 502 });
   }
 
   const verifier = randomToken(48);
