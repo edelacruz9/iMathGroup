@@ -155,7 +155,7 @@
     return h;
   }
   function q() {
-    const h = ["iMath Marketing Studio access report (v26)", "Checked: " + N.when];
+    const h = ["iMath Marketing Studio access report (v36)", "Checked: " + N.when];
     const O = window.__studio && window.__studio.profile && window.__studio.profile.agentName || "";
     if (O) {
       h.push("Profile name: " + O);
@@ -163,6 +163,8 @@
     h.push(N.own ? "Opened as: GitHub site, own keys" : "Opened inside Claude: " + (N.runtime ? N.top ? "yes, in its own tab" : "yes" : "no"));
     h.push("Device: " + (N.phone ? "phone or tablet" : "computer"));
     F().forEach(z => h.push(z.name + ": " + z.t));
+    const lv = window.__mlsLive || window.__mlsDiag;
+    h.push("Live MLS test: " + (lv ? (lv.code === "ok" || lv.ok === true ? "passed" : "failed, " + lv.code + (lv.message ? ", " + lv.message : "")) + " (" + lv.at + ")" : "not run yet in this visit (open Tips and Limits, MLS connection, and click Test now)"));
     h.push("Detail: mcp " + (N.mcp ? "on" : "off") + ", RealMLS listed " + (N.listed == null ? "unknown" : N.listed ? "yes" : "no") + ", auth " + (N.auth || "unknown") + ", MLS permission " + N.permMls + ", Claude " + (N.sample ? "on" : "off") + " (" + N.permAi + "), downloads " + (N.downloads ? "on" : "off") + ", member " + (N.write == null ? "not told" : "yes"));
     return h.join("\n");
   }

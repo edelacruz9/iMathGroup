@@ -124,7 +124,9 @@
     } catch (err) {
       const code = err && err.code;
       if (code === "not_granted" || code === "server_not_connected" || code === "not_connected" || code === "missing")
-        say("The MLS is not connected here. Open the CMA tab and follow the setup guide, or enter the details manually.", true);
+        say("The MLS is not connected here. Open Tips and Limits, MLS connection, and follow the steps with your own Flexmls login, or enter the details manually.", true);
+      else if (code === "needs_reauth") say("Your MLS sign in expired. Open Tips and Limits, MLS connection, and sign in again, or enter the details manually.", true);
+      else if (code === "selection_required") say("Your Claude account has two connectors named RealMLS. Remove the extra one in Claude connectors, reload, and try again.", true);
       else if (code === "rate_limited") say("The MLS is busy. Wait a moment and try again.", true);
       else say("The MLS lookup failed" + (err && err.message ? ": " + err.message : ".") + " You can enter the details manually.", true);
     } finally {

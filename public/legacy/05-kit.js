@@ -144,6 +144,55 @@
     },
     fields: ["photo", "address", "city", "note"]
   }, {
+    id: "buyer_closed",
+    cat: "Buyer Side",
+    name: "Just Closed",
+    kind: "photo",
+    stripe: true,
+    noteKey: "noteClosed",
+    head: {
+      en: "JUST CLOSED",
+      es: "CERRADA"
+    },
+    fields: ["photo", "address", "city", "note"]
+  }, {
+    id: "buyer_contract",
+    cat: "Buyer Side",
+    name: "Offer Accepted",
+    kind: "photo",
+    stripe: true,
+    noteKey: "noteOffer",
+    head: {
+      en: "OFFER ACCEPTED",
+      es: "OFERTA ACEPTADA"
+    },
+    fields: ["photo", "city", "note"]
+  }, {
+    id: "buyer_first",
+    cat: "Buyer Side",
+    name: "First Home",
+    kind: "photo",
+    stripe: true,
+    noteKey: "noteFirst",
+    clientLine: true,
+    head: {
+      en: "FIRST HOME",
+      es: "PRIMER HOGAR"
+    },
+    fields: ["photo", "client", "note"]
+  }, {
+    id: "buyer_need",
+    cat: "Buyer Side",
+    name: "Home Wanted",
+    kind: "text",
+    layout: "tip",
+    tipKeys: ["needTitle", "needBody"],
+    head: {
+      en: "HOME WANTED",
+      es: "SE BUSCA CASA"
+    },
+    fields: ["needTitle", "needBody"]
+  }, {
     id: "meet_agent",
     cat: "Agent Brand",
     name: "Meet the Agent",
@@ -252,6 +301,16 @@
     when_es: "Sábado 3 de octubre  |  1 a 4 PM",
     note_en: "Proud to have represented the sellers.",
     note_es: "Orgullosos de haber representado a los vendedores.",
+    noteClosed_en: "Proud to have represented the buyers.",
+    noteClosed_es: "Orgullosos de haber representado a los compradores.",
+    noteOffer_en: "My buyers are officially under contract.",
+    noteOffer_es: "Mis compradores ya están bajo contrato.",
+    noteFirst_en: "From renting to owning. Congratulations on your first home.",
+    noteFirst_es: "De rentar a ser dueños. Felicidades por su primer hogar.",
+    needTitle_en: "3 bedroom home in Mandarin",
+    needTitle_es: "Casa de 3 habitaciones en Mandarin",
+    needBody_en: "My buyers are ready to move: 3 or more bedrooms, 2 baths, a fenced yard, up to $400,000. Thinking about selling a home like this? Message me before you list.",
+    needBody_es: "Mis compradores están listos para mudarse: 3 o más habitaciones, 2 baños, patio cercado, hasta $400,000. Si piensa vender una casa así, escríbame antes de listarla.",
     bio_en: "Born and raised on the First Coast, I help buyers and sellers move with confidence, clarity, and a plan.",
     bio_es: "Criado en la Primera Costa, ayudo a compradores y vendedores a mudarse con confianza, claridad y un plan.",
     specialties_en: "First Time Buyers, Relocation, Sellers",
@@ -691,7 +750,7 @@
       MR += ME * 0.46;
     }
     if (M5.fields.includes("note")) {
-      const MT = V(M6, "note", M7 === "es" ? "es" : "en");
+      const MT = V(M6, M5.noteKey || "note", M7 === "es" ? "es" : "en");
       if (MT) {
         G(M4, 400, ME * 0.26, K);
         M4.fillStyle = Mt;
@@ -711,7 +770,7 @@
         MR += Z(M4, Mz, M8, MR + ME * 0.27, MM, ME * (MF ? 0.31 : 0.37), 3) + ME * 0.08;
       });
     }
-    if (M5.id === "new_keys" && M6.client) {
+    if ((M5.id === "new_keys" || M5.clientLine) && M6.client) {
       G(M4, 800, ME * 0.36, Y);
       M4.fillStyle = MB;
       M4.fillText(String(M6.client).toUpperCase(), M8, MR + ME * 0.36);
@@ -861,7 +920,7 @@
             }[Mt.kind] || {
               home_tip: "tipBody",
               testimonial: "quote"
-            }[Mt.id];
+            }[Mt.id] || (Mt.layout === "tip" ? Mt.tipKeys[1] : undefined);
             if (Mt.kind === "values") {
               const MP = F[My.value] || F.impact;
               const MD = MY === "es" ? MP.es : MP.en;
@@ -888,10 +947,10 @@
               Ml.fillStyle = "#9fb4c9";
               Ml.fillText(j[ML].source + ": " + My.source, MC, Mj + 10);
             } else if (Md) {
-              if (Mt.id === "home_tip") {
+              if (Mt.id === "home_tip" || Mt.layout === "tip") {
                 G(Ml, 800, 26, Y);
                 Ml.fillStyle = B.white;
-                Mj += Z(Ml, V(My, "tipTitle", ML), MC, Mj + 24, MG, 32, 2) + 8;
+                Mj += Z(Ml, V(My, Mt.layout === "tip" ? Mt.tipKeys[0] : "tipTitle", ML), MC, Mj + 24, MG, 32, 2) + 8;
               }
               M0(My, Md, MY).forEach(([Me, MZ]) => {
                 G(Ml, 400, MZ ? 16 : 20, K);
@@ -922,7 +981,7 @@
           const MC = MT.photoH - 50;
           q(Ml, [[0, ML], [MR, MC], [MR, MB], [0, MB]], B.navy);
           J(Ml, 0, ML - 16, MR, MC - 16, 9, B.green);
-          if (["just_listed", "just_sold", "new_keys", "community"].includes(Mt.id)) {
+          if (Mt.stripe || ["just_listed", "just_sold", "new_keys", "community"].includes(Mt.id)) {
             J(Ml, 0, ML - 34, MR, MC - 34, 8, B.gray);
           }
           const MG = U(Mt, My, MY);
@@ -1050,8 +1109,9 @@
             } else {
               Mc += 24;
             }
-            if (Mt.id === "home_tip") {
-              M0(My, "tipTitle", MY).forEach(([MO, Mr], Mv) => {
+            if (Mt.id === "home_tip" || Mt.layout === "tip") {
+              const Mtk = Mt.tipKeys || ["tipTitle", "tipBody"];
+              M0(My, Mtk[0], MY).forEach(([MO, Mr], Mv) => {
                 G(Ml, 800, MT.head * (Mr ? 0.3 : 0.46), Y);
                 Ml.fillStyle = Mr ? B.green : MC;
                 Mc += Z(Ml, MO, Mz, Mc + MT.head * (Mr ? 0.3 : 0.44), MP, MT.head * (Mr ? 0.4 : 0.54), 2) + 8;
@@ -1059,7 +1119,7 @@
               Ml.fillStyle = B.green;
               Ml.fillRect(Mz, Mc + 8, MT.head * 0.9, 8);
               Mc += 40;
-              M0(My, "tipBody", MY).forEach(([MO, Mr]) => {
+              M0(My, Mtk[1], MY).forEach(([MO, Mr]) => {
                 G(Ml, 400, MT.head * (Mr ? 0.25 : 0.31), K);
                 Ml.fillStyle = Mr ? MS : MG;
                 Mc += Z(Ml, MO, Mz, Mc + MT.head * 0.3, MP, MT.head * (Mr ? 0.36 : 0.44), MH === "square" ? 3 : 5) + 14;

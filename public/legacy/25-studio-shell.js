@@ -648,6 +648,17 @@
         label: "Client name (with written permission)",
         full: true
       },
+      needTitle: {
+        label: "What your buyers want (headline)",
+        bil: true,
+        full: true
+      },
+      needBody: {
+        label: "Details: bedrooms, baths, area, price range",
+        bil: true,
+        area: true,
+        full: true
+      },
       tipTitle: {
         label: "Tip headline",
         bil: true,
@@ -710,6 +721,10 @@
       open_house: ["Add the open house to your Story the morning of.", "Describe the home, not the ideal buyer."],
       under_contract: ["Confirm the seller is fine with a pending post."],
       just_sold: ["Say whether you represented the buyer or seller.", "Sold prices only if public and the client agrees."],
+      buyer_closed: ["Post after closing and funding, and only if your buyers are fine with it.", "Listing photos belong to the listing side. Use your own photo or get permission.", "Leave the price off unless it is public and your buyers agree. Clear the address box to hide it."],
+      buyer_contract: ["Ask your buyers before you post. Many prefer to wait until closing.", "No street address until closing. This post shows the city only.", "Use your own photo, not the listing photos."],
+      buyer_first: ["Get written permission before posting a client name or photo.", "Describe the win, not the buyers. No mention of family, age, origin or anything else protected under Fair Housing."],
+      buyer_need: ["Describe the home your buyers want, never the buyers themselves (Fair Housing).", "Only say pre approved or ready if they truly are.", "Replace the sample details with your real buyer need before posting."],
       meet_agent: ["Your headshot becomes the photo for this template."],
       testimonial: ["Get written permission before posting a client name or quote."],
       new_keys: ["Get written permission before posting a client name or photo."],
@@ -798,7 +813,8 @@
           } else if (XZ.select) {
             Xw += "<label class=\"full\">" + XZ.label + "<select id=\"f_" + Xi + "\" data-k=\"" + Xi + "\">" + XZ.select.map(([XP, XS]) => "<option value=\"" + XP + "\"" + (XU(Xi) === XP ? " selected" : "") + ">" + XS + "</option>").join("") + "</select></label>";
           } else if (XZ.bil) {
-            XD.forEach(XP => Xw += Xl(Xi + "_" + XP, XZ.label, XZ, XP === "en" ? "EN" : "ES"));
+            const Xk = Xi === "note" && Xd.noteKey ? Xd.noteKey : Xi;
+            XD.forEach(XP => Xw += Xl(Xk + "_" + XP, XZ.label, XZ, XP === "en" ? "EN" : "ES"));
           } else {
             Xw += Xl(Xi, XZ.label, XZ);
           }
@@ -2589,12 +2605,14 @@
       const live = XV.live === "ok";
       const failed = XV.live && XV.live !== "ok";
       const saved = XV.listed === true;
+      const refused = XV.live === "forbidden";
+      const connectNow = "<button class=\"btn green\" type=\"button\" data-mls-connect-now>Connect my MLS</button>";
       if (links.relay) {
         return [{
           id: "flex",
           title: "Turn on AI access in Flexmls",
-          state: live || saved ? "done" : "todo",
-          text: "A one time switch inside Flexmls that lets this studio read the MLS with your login.",
+          state: live ? "done" : refused ? "fail" : saved ? "done" : "todo",
+          text: refused ? "Flexmls signed you in but will not share the MLS with the studio yet. Turn on the MCP server in your Flexmls AI Settings, then click Test now." : "A one time switch inside Flexmls that lets this studio read the MLS with your login.",
           act: "<a class=\"btn green\" href=\"https://www.flexmls.com/\" target=\"_blank\" rel=\"noopener\">Open Flexmls</a>",
           how: ["Sign in to Flexmls as usual.", "Open the Menu, then Preferences, then AI Settings. Tip: type AI Settings in the Flexmls menu search box.", "Switch the MCP server toggle on.", "Read the terms and click I Agree."],
           see: "The MCP server toggle turned on.",
@@ -2603,20 +2621,20 @@
           id: "connect",
           title: "Connect your MLS to the studio",
           state: saved ? "done" : "todo",
-          text: saved ? "Your Flexmls sign in is saved in this browser." : "Click Connect my MLS in Connections and sign in with your own Flexmls username and password. The studio never sees them.",
-          act: saved ? "" : open,
-          how: ["Click Open Connections.", "Click Connect my MLS.", "Sign in to Flexmls in the window that opens and click Allow. The page reloads."],
-          see: "Connected with your Flexmls login. in Connections.",
-          stuck: "No window opens? Allow pop ups for this site and try again. Flexmls refuses? Finish step 1 first."
+          text: saved ? "Your Flexmls sign in is saved in this browser." : "Click Connect my MLS and sign in with your own Flexmls username and password. Every agent uses their own login. The studio never sees your password.",
+          act: saved ? "" : connectNow + open,
+          how: ["Click Connect my MLS.", "A Flexmls sign in window opens. Sign in with your own Flexmls username and password and click Allow.", "The window closes and this page checks your MLS and reloads by itself."],
+          see: "This step turns green, and Connections says Connected.",
+          stuck: "No window opens, or it never finishes? Click Open Connections, then Sign in in this tab instead. Flexmls refuses? Finish step 1 first. Still stuck? In Connections click Copy a report for Elliot and send it to him."
         }, {
           id: "test",
           title: "Live test with your MLS login",
           state: live ? "done" : failed ? "fail" : "todo",
-          text: live ? "Your MLS answered. You are ready." : failed ? (XH(XV.live) === "reauth" ? "Your MLS sign in expired. Click Connect my MLS in Connections and sign in again." : XH(XV.live) === "missing" ? "Your MLS is not connected yet. Do step 2." : "Your MLS did not answer" + (XV.liveMsg ? ": " + s9(XV.liveMsg.slice(0, 140)) : ".")) : "One small search to confirm your MLS connection works.",
-          act: "<button class=\"btn\" type=\"button\" data-wz=\"test\">Test now</button>" + (failed ? open : ""),
+          text: live ? "Your MLS answered. You are ready." : failed ? (XH(XV.live) === "reauth" ? "Your MLS sign in expired. Click Connect my MLS and sign in again." : XH(XV.live) === "missing" ? "Your MLS is not connected yet. Do step 2." : refused ? "You are signed in, but Flexmls refused AI access for your login. Do step 1, then test again." : "You are signed in, but the MLS did not answer" + (XV.liveMsg ? ": " + s9(XV.liveMsg.slice(0, 220)) : ".")) : "One small search to confirm your MLS connection works.",
+          act: "<button class=\"btn\" type=\"button\" data-wz=\"test\">Test now</button>" + (failed ? (XH(XV.live) === "reauth" || XH(XV.live) === "missing" ? connectNow : "") + open : ""),
           how: ["Click Test now.", "Wait a few seconds for the answer."],
           see: "Live test with your MLS login: Done.",
-          stuck: "Still failing? Click Connect my MLS in Connections, sign in again, then test."
+          stuck: "Still failing? Open Connections, click Copy a report for Elliot and send it to him. It tells him exactly what your MLS answered."
         }, {
           id: "ai",
           title: "Anthropic API key",
@@ -2712,6 +2730,8 @@
       const Uv = XV.web === true && XV.ai === true && XV.permWeb === "granted";
       const Uo = XV.live && XV.live !== "ok" && /mcp|ai setting|not enabled|forbidden|403|unauthor|permission/i.test(XV.liveMsg);
       const UV = XV.listed === false || XH(XV.live) === "missing";
+      const Udup = XV.live === "selection_required";
+      const Udead = XV.live === "server_unavailable" || XV.live === "upstream_error" || XV.live === "server_not_found";
       Ul.push({
         id: "claude",
         title: "Open the studio inside Claude",
@@ -2735,12 +2755,12 @@
       Ul.push({
         id: "conn",
         title: "Add RealMLS to your Claude account",
-        state: Ur ? "done" : UV ? "fail" : "todo",
-        text: UV ? "Claude does not see a connector named RealMLS on your account yet." : "Add a custom connector in Claude with the name and address below. This page checks every few seconds and moves on by itself.",
+        state: Ur && !Udup && !Udead ? "done" : UV || Udup || Udead ? "fail" : "todo",
+        text: Udup ? "Your Claude account has more than one connector named RealMLS, so Claude does not know which to use. Open Claude connectors and remove the extra one. Keep the one with the address below." : UV ? "Claude does not see a connector named exactly RealMLS on your account. The name must match letter for letter: capital R, capital MLS, no space. Every agent adds their own; Elliot's connector does not carry over to you." : Udead ? "Claude found RealMLS but it did not answer. If you added it before December 2026 it points at the old Flexmls address: remove it and add it again with the address below." : "Add a custom connector in Claude with the name and address below. Every agent adds their own. This page checks every few seconds and moves on by itself.",
         act: Xu("RealMLS") + " " + Xu(Xr) + XC(Xv, "Open Claude connectors", "green") + XC(Xy("adding the RealMLS custom connector"), "Have Claude walk me through it"),
         how: ["Click Open Claude connectors. Or in Claude click your name at the bottom left, then Customize (older versions say Settings), then Connectors.", "Click the + button, then Add custom connector.", "Name: RealMLS, typed exactly like that. Use the Copy button above.", "Remote MCP server URL: " + Xr + " (Copy button above).", "Leave Advanced settings alone and click Add."],
         see: "RealMLS appears in your connectors list with a Connect button.",
-        stuck: "No Add custom connector button? On a Team or Enterprise plan your Claude admin must allow custom connectors. On the Free plan you can have only one custom connector, so remove any other one first. Added it under another name? Remove it and add it again as RealMLS."
+        stuck: "No Add custom connector button? On a Team or Enterprise plan your Claude admin must allow custom connectors. On the Free plan you can have only one custom connector, so remove any other one first. Added it under another name, such as Flexmls or Real MLS? Remove it and add it again as RealMLS. Added it before December 2026? It uses the old address: remove it and add it again."
       });
       Ul.push({
         id: "auth",
@@ -2766,7 +2786,7 @@
         id: "test",
         title: "Live test with your MLS login",
         state: Uj ? "done" : XV.live && XV.live !== "ok" ? "fail" : "todo",
-        text: Uj ? "Your MLS answered. You are ready to build reports." : XV.live && XV.live !== "ok" ? Uo ? "Flexmls refused. Do step 2, then test again." : UV ? "RealMLS is not connected yet. Do steps 3 and 4, then test again." : XV.live === "needs_reauth" ? "Sign in again (step 4), then test again." : XV.live === "server_unavailable" ? "The MLS was busy. Test again in a minute." : "The test did not pass (" + XV.live + "). Test again, or have Claude fix it with you." : "Runs by itself once steps 3 to 5 are done. You can also click Test now.",
+        text: Uj ? "Your MLS answered. You are ready to build reports." : XV.live && XV.live !== "ok" ? Uo ? "Flexmls refused. Do step 2, then test again." : Udup ? "Claude found two connectors named RealMLS. Remove the extra one (step 3), reload this page, then test again." : UV ? "RealMLS is not connected yet. Do steps 3 and 4, then test again." : XV.live === "needs_reauth" ? "Sign in again (step 4), then test again." : XV.live === "not_in_manifest" || XV.live === "consent_required" ? "This page is not allowed to use RealMLS for you yet. Reload the page, click Allow all (step 5) and choose Allow." : XV.live === "blocked_by_policy" ? "Your Claude organization blocks this connector. Ask your Claude admin to allow RealMLS, or use the website version of the studio." : Udead ? "RealMLS did not answer. Test again in a minute. If it keeps failing, your connector may use the old Flexmls address: remove it and add it again (step 3)." : "The test did not pass (" + XV.live + "). Test again, or have Claude fix it with you." : "Runs by itself once steps 3 to 5 are done. You can also click Test now.",
         act: "<button class=\"btn\" type=\"button\" data-wz=\"test\">Test now</button>" + (XV.live && XV.live !== "ok" ? XC(Xy("the live MLS test fails with " + XV.live + (XV.liveMsg ? ": " + XV.liveMsg.slice(0, 120) : "")), "Have Claude fix it with me") : ""),
         how: ["Click Test now.", "Wait a few seconds for the answer."],
         see: "Live test with your MLS login: Done.",
@@ -2951,12 +2971,22 @@
           XV.liveMsg = "";
           XV.listed = true;
           XV.checkedAt = new Date();
+          window.__mlsLive = {
+            code: "ok",
+            message: "",
+            at: new Date().toISOString()
+          };
           if (Ul) {
             XX("realMLS answered with your login. You are ready to build reports.");
           }
         } catch (Ug) {
           XV.live = Ug && Ug.code || "error";
           XV.liveMsg = String(Ug && Ug.message || "");
+          window.__mlsLive = {
+            code: XV.live,
+            message: XV.liveMsg.slice(0, 300),
+            at: new Date().toISOString()
+          };
           if (XH(Ug && Ug.code) === "missing") {
             XV.listed = false;
           }
@@ -3363,6 +3393,11 @@
           XV.liveMsg = "";
           XV.listed = true;
           XV.checkedAt = new Date();
+          window.__mlsLive = {
+            code: "ok",
+            message: "",
+            at: new Date().toISOString()
+          };
           XO();
         }
         X8 = UM;
@@ -4552,7 +4587,7 @@
       const [X7, X8] = X6.dataset.copy.split("|");
       sK(s1.CAPTIONS[X7][X8] + "\n\n" + s1.SIGNATURE[X8], X9 => X6.textContent = "Copied");
     });
-    s6("#tagsets").innerHTML = [["Always use", "core"], ["Spanish posts", "es"], ["Listings", "Listings"], ["Agent brand", "Agent Brand"], ["Education", "Education"], ["Values and seasonal", "Brand and Seasonal"]].map(([X6, X7]) => "<div class=\"tagset\"><div class=\"row\"><b>" + X6 + "</b><button type=\"button\" class=\"mini\" data-tags=\"" + X7 + "\">Copy</button></div><p>" + s1.HASHTAGS[X7].join(" ") + "</p></div>").join("");
+    s6("#tagsets").innerHTML = [["Always use", "core"], ["Spanish posts", "es"], ["Listings", "Listings"], ["Buyer side", "Buyer Side"], ["Agent brand", "Agent Brand"], ["Education", "Education"], ["Values and seasonal", "Brand and Seasonal"]].map(([X6, X7]) => "<div class=\"tagset\"><div class=\"row\"><b>" + X6 + "</b><button type=\"button\" class=\"mini\" data-tags=\"" + X7 + "\">Copy</button></div><p>" + s1.HASHTAGS[X7].join(" ") + "</p></div>").join("");
     s6("#tagsets").querySelectorAll("[data-tags]").forEach(X6 => X6.onclick = () => sK(s1.HASHTAGS[X6.dataset.tags].join(" "), () => X6.textContent = "Copied"));
     const X3 = X6 => (window.iMathTheme ? window.iMathTheme.std(X6) : null) || ASSETS_SRC[X6];
     s6("#lockupGrid").innerHTML = [["lockupH", "Lockup, horizontal", "light", "iMath_United_lockup_horizontal.svg"], ["lockupHRev", "Lockup, horizontal reverse", "dark", "iMath_United_lockup_horizontal_reverse.svg"], ["lockupV", "Lockup, stacked", "light", "iMath_United_lockup_stacked.svg"], ["lockupVRev", "Lockup, stacked reverse", "dark", "iMath_United_lockup_stacked_reverse.svg"], ["mortColor", "Mortgage lockup (loan officers only)", "light", "iMath_Cornerstone_mortgage_lockup.svg"]].map(([X6, X7, X8, X9]) => "<div class=\"logo\"><div class=\"well " + X8 + "\"><img src=\"" + X3(X6) + "\" alt=\"" + X7 + "\"></div><div class=\"cap2\"><span>" + X7 + "</span><button type=\"button\" class=\"mini\" data-dl=\"" + X6 + "|" + X9 + "\">SVG</button></div></div>").join("");

@@ -17,6 +17,22 @@
       en: "Just sold! Congratulations to everyone who made {address} in {cityShort} happen. {note_en} Curious what your home could sell for in today’s market? I would love to put together a free home value report for you.",
       es: "¡Vendida! Felicidades a todos los que hicieron posible {address} en {cityShort}. {note_es} ¿Quiere saber cuánto vale su casa en el mercado actual? Con gusto le preparo un reporte de valor gratuito."
     },
+    buyer_closed: {
+      en: "Just closed! Congratulations to my buyers on {address} in {cityShort}. {noteClosed_en} Thinking about buying a home of your own? Send me a message and let’s build your plan.",
+      es: "Cierre exitoso. Felicidades a mis compradores por {address} en {cityShort}. {noteClosed_es} Si usted también piensa comprar casa, envíeme un mensaje y armemos su plan."
+    },
+    buyer_contract: {
+      en: "Offer accepted in {cityShort}! {noteOffer_en} The right plan and a strong offer make all the difference. Ready to start your own search? Send me a message.",
+      es: "Oferta aceptada en {cityShort}. {noteOffer_es} Un buen plan y una oferta sólida hacen toda la diferencia. Si está listo para empezar su búsqueda, envíeme un mensaje."
+    },
+    buyer_first: {
+      en: "First home! Congratulations to {client}. {noteFirst_en} If owning feels out of reach, let’s talk. There are more ways to get there than most people think.",
+      es: "Primer hogar. Felicidades a {client}. {noteFirst_es} Si ser dueño le parece lejano, hablemos. Hay más caminos para lograrlo de lo que la mayoría piensa."
+    },
+    buyer_need: {
+      en: "Home wanted: {needTitle_en}. {needBody_en} Know someone who is thinking about selling? Share this post with them.",
+      es: "Se busca casa: {needTitle_es}. {needBody_es} Si conoce a alguien que piensa vender, compártale esta publicación."
+    },
     meet_agent: {
       en: "Hi, I’m {agentName}! {bio_en} Whether you are buying your first home or selling your fifth, I am here to make the process clear, fast, and personal. Let’s connect.",
       es: "¡Hola, soy {agentName}! {bio_es} Ya sea que compre su primera casa o venda la quinta, estoy aquí para que el proceso sea claro, ágil y personal. Conectemos."
@@ -62,6 +78,7 @@
     core: ["#iMathGroup", "#TheMathBehindiMath", "#UnitedRealEstateGallery", "#JacksonvilleRealEstate", "#NortheastFlorida"],
     es: ["#BienesRaicesJacksonville", "#CasasEnFlorida", "#SeHablaEspanol", "#AgenteDeBienesRaices"],
     Listings: ["#JaxHomes", "#JustListed", "#FirstCoastHomes", "#DuvalCounty", "#HomesForSale"],
+    "Buyer Side": ["#JaxHomes", "#JustClosed", "#HomeBuyers", "#NewHomeowners", "#FirstCoastHomes"],
     "Agent Brand": ["#JaxRealtor", "#FirstCoastRealtor", "#ClientLove", "#HomeBuyers"],
     Education: ["#HomeBuyingTips", "#JaxMarketUpdate", "#FirstCoastLiving", "#SellingTips"],
     "Brand and Seasonal": ["#HumbleHungrySmart", "#JaxCommunity", "#FirstCoastLiving"],

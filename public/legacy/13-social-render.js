@@ -116,6 +116,7 @@
   }
   const L = {
     Listings: ["photo", "photo", "details", "contact"],
+    "Buyer Side": ["photo", "content", "contact"],
     "Agent Brand": ["content", "content", "contact"],
     Education: ["content", "content", "content", "contact"],
     "Brand and Seasonal": ["content", "contact"]
@@ -204,6 +205,7 @@
       const j2 = {
         Education: [[M ? "Paso 1" : "Step 1", M ? "Explique la primera idea en una o dos frases." : "Explain the first idea in one or two sentences."], [M ? "Paso 2" : "Step 2", M ? "Agregue el siguiente consejo práctico." : "Add the next practical tip."], [M ? "Paso 3" : "Step 3", M ? "Cierre con lo que deben hacer ahora." : "Close with what they should do now."]],
         "Agent Brand": [[M ? "Cómo trabajo" : "How I work", M ? "Cuente cómo guía a sus clientes paso a paso." : "Share how you guide clients step by step."], [M ? "Por qué lo hago" : "Why I do this", M ? "Una frase sobre lo que le motiva." : "One line about what drives you."]],
+        "Buyer Side": [[M ? "Cómo lo logramos" : "How we got here", M ? "Cuente en una o dos frases cómo ayudó a sus compradores a ganar esta casa." : "Tell in one or two lines how you helped your buyers win this home."]],
         "Brand and Seasonal": [[M ? "Nuestro compromiso" : "Our promise", M ? "Un mensaje breve para su comunidad." : "A short message for your community."]]
       }[J.cat] || [];
       let j3 = 0;
