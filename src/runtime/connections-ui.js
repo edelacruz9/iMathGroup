@@ -2,6 +2,7 @@
 // Styled with the Studio's own CSS variables so it matches the rest of the page.
 import { CLAUDE_STUDIO_URL, MLS_RELAY_URL, SETUP_GUIDE_URL } from "../config.js";
 import { importRoster } from "./roster.js";
+import { beginSignIn, onSignInFinished, prepareSignIn } from "./mls-auth.js";
 
 const CSS = `
 .cx-open{position:fixed;right:16px;bottom:16px;z-index:60;border:0;border-radius:999px;padding:10px 16px;
@@ -21,7 +22,7 @@ const CSS = `
 .cx-row button{font:600 13px Montserrat,sans-serif;border-radius:8px;padding:8px 12px;cursor:pointer;
   border:1px solid var(--navy,#002e5e);background:#fff;color:var(--navy,#002e5e)}
 .cx-row button.primary{background:var(--navy,#002e5e);color:#fff}
-.cx-status{font-size:12px;color:var(--muted,#55606b)}
+.cx-status{font-size:12px;color:var(--muted,#55606b);margin:0}.cx-status:empty{display:none}
 .cx-status.ok{color:var(--green-ink,#3f8f39)}.cx-status.bad{color:#c2463b}
 .cx-note{font-size:12px;color:var(--muted,#55606b);margin:0}
 .cx-body details{border:1px dashed var(--line,#d3dde8);border-radius:8px;padding:8px 10px}
@@ -53,8 +54,10 @@ export function mountConnections(runtime) {
       </fieldset>
       <fieldset><legend>MLS (your Flexmls login)</legend>
         ${MLS_RELAY_URL ? `
-        <div class="cx-row"><button type="button" class="primary" data-mls-connect>Connect my MLS</button><button type="button" data-mls-disconnect hidden>Disconnect</button><button type="button" data-test="mls">Test</button><span class="cx-status" data-status="mls"></span></div>
-        <p class="cx-note">A Flexmls sign in window opens. Your password goes only to Flexmls; the studio never sees it. First turn on the MCP server under AI Settings in Flexmls (the setup guide shows where).</p>
+        <div class="cx-row"><button type="button" class="primary" data-mls-connect>Connect my MLS</button><button type="button" data-mls-disconnect hidden>Disconnect</button><button type="button" data-test="mls">Test</button></div>
+        <p class="cx-status" data-status="mls" role="status"></p>
+        <p class="cx-note">A Flexmls sign in window opens. Sign in with <b>your own</b> Flexmls username and password; they go only to Flexmls and the studio never sees them. First turn on the MCP server under Preferences, AI Settings in Flexmls (the setup guide shows where).</p>
+        <p class="cx-note">No window, or it is stuck? <a href="#" data-mls-sametab>Sign in in this tab instead</a>. Still not working? <a href="#" data-mls-report>Copy a report for Elliot</a>.</p>
         <details><summary>Advanced: use your own Spark proxy instead</summary>${field(FIELDS[1])}${field(FIELDS[2])}</details>` : `
         ${field(FIELDS[1])}${field(FIELDS[2])}
         <div class="cx-row"><button type="button" data-test="mls">Test</button><span class="cx-status" data-status="mls"></span></div>`}
@@ -80,14 +83,20 @@ export function mountConnections(runtime) {
   const input = (k) => dlg.querySelector(`[name="${k}"]`);
   const status = (k, text, cls = "") => Object.assign(dlg.querySelector(`[data-status="${k}"]`), { textContent: text, className: `cx-status ${cls}` });
 
+  let pendingNote = null; // a message to show the next time the dialog opens
   async function load() {
     for (const [k] of FIELDS) input(k).value = (await settings.get(k)) || "";
     if (MLS_RELAY_URL) {
       const auth = await settings.get("mlsAuth");
+      const last = window.__mlsDiag;
       dlg.querySelector("[data-mls-disconnect]").hidden = !auth;
-      if (auth) status("mls", "Connected with your Flexmls login.", "ok");
+      if (pendingNote) status("mls", pendingNote[0], pendingNote[1]);
+      else if (auth && last && !last.ok) status("mls", "Signed in, but the last MLS request failed: " + last.message, "bad");
+      else if (auth) status("mls", "Connected with your Flexmls login.", "ok");
       else if (await settings.get("mlsProxyUrl")) status("mls", "Using your own proxy (advanced).", "ok");
+      else if (last && last.code === "needs_reauth") status("mls", "Your MLS sign in expired. Click Connect my MLS to sign in again.", "bad");
       else status("mls", "Not connected yet.");
+      pendingNote = null;
     }
     const roster = await settings.get("roster");
     const fromSite = !roster && Array.isArray(window.__IMATH_ROSTER?.people) && window.__IMATH_ROSTER.people.length;
@@ -152,40 +161,100 @@ export function mountConnections(runtime) {
       status("ai", err.message || err.code || "Failed.", "bad");
     }
   };
+  // One small search that proves the MLS answers with this agent's login.
+  async function testMls(quiet) {
+    if (!quiet) status("mls", "Testing with your MLS login...");
+    try {
+      await mcp.callTool("RealMLS", "ListingsListingSearch", { _filter: "MlsStatus Eq 'Closed'", _select: "ListingId", _limit: 1 });
+      status("mls", "Connected. Your MLS answered with your login.", "ok");
+      return true;
+    } catch (err) {
+      const code = (err && err.code) || "error";
+      const why = (err && err.message) || code;
+      status("mls", code === "server_not_connected" ? "Not connected yet. Click Connect my MLS." : code === "needs_reauth" ? "Your MLS sign in expired. Click Connect my MLS to sign in again." : code === "forbidden" ? why : "You are signed in, but the MLS did not answer: " + why, "bad");
+      return false;
+    }
+  }
+  const bootHadMls = settings.get("mlsAuth").then((a) => !!a);
+
   if (MLS_RELAY_URL) {
-    const relayOrigin = new URL(MLS_RELAY_URL).origin;
-    window.addEventListener("message", async (e) => {
-      if (e.origin !== relayOrigin || !e.data || e.data.type !== "imath-mls-auth") return;
-      if (!e.data.ok || !e.data.auth || !e.data.auth.access_token) {
-        status("mls", "Sign in did not finish" + (e.data.error ? ": " + String(e.data.error).slice(0, 120) : "."), "bad");
+    prepareSignIn().catch(() => {});
+    const connect = (sameTab) => {
+      const how = beginSignIn({ sameTab });
+      if (how === "popup") status("mls", "Waiting for you to sign in to Flexmls in the window that opened. This page updates by itself when you finish.");
+      else if (how === "tab") status("mls", "Taking you to the Flexmls sign in...");
+      else if (how === "unready") status("mls", "One moment. Click Connect my MLS once more.");
+      else status("mls", "This browser is blocking both pop ups and saved data for this site, so the sign in cannot finish. Turn off private browsing or use Chrome, Edge or Safari with default settings.", "bad");
+    };
+    // The sign in window finished: check the MLS really answers, then reload so the Studio sees it.
+    onSignInFinished(async (note) => {
+      if (!dlg.open) await show();
+      if (!note.ok) {
+        status("mls", "The sign in did not finish: " + (note.error || "try Connect my MLS again."), "bad");
         return;
       }
-      await settings.set("mlsAuth", e.data.auth);
-      status("mls", "Connected. Reloading...", "ok");
-      setTimeout(() => location.reload(), 700); // the Studio reads capabilities once at startup
+      dlg.querySelector("[data-mls-disconnect]").hidden = false;
+      if (await testMls()) {
+        status("mls", "Connected. Your MLS answered with your login. Reloading...", "ok");
+        setTimeout(() => location.reload(), 900); // the Studio reads capabilities once at startup
+      }
     });
-    dlg.querySelector("[data-mls-connect]").onclick = () => {
-      status("mls", "Waiting for the Flexmls sign in window...");
-      const w = window.open(
-        `${MLS_RELAY_URL.replace(/\/$/, "")}/auth/start?origin=${encodeURIComponent(location.origin)}`,
-        "imathmls",
-        "width=520,height=760",
-      );
-      if (!w) status("mls", "Your browser blocked the sign in window. Allow pop ups for this site and try again.", "bad");
-    };
+    // This same page just came back from Flexmls (pop ups were blocked, or the agent chose this tab).
+    document.addEventListener("studio:mls-signed-in", async (e) => {
+      const out = e.detail || {};
+      await show();
+      if (!out.ok) status("mls", "The sign in did not finish: " + (out.error || "try Connect my MLS again."), "bad");
+      else await testMls();
+    });
+    dlg.querySelector("[data-mls-connect]").onclick = () => connect(false);
+    dlg.querySelector("[data-mls-sametab]").onclick = (e) => { e.preventDefault(); connect(true); };
     dlg.querySelector("[data-mls-disconnect]").onclick = async () => {
       await settings.set("mlsAuth", null);
       location.reload();
     };
+    // Connect my MLS buttons elsewhere in the Studio (the setup checklist).
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest && e.target.closest("[data-mls-connect-now]");
+      if (!b) return;
+      e.preventDefault();
+      const how = beginSignIn({});
+      if (how === "unready" || how === "blocked") show().then(() => connect(false));
+      else pendingNote = ["Waiting for you to sign in to Flexmls in the window that opened. This page updates by itself when you finish.", ""];
+    });
+    dlg.querySelector("[data-mls-report]").onclick = async (e) => {
+      e.preventDefault();
+      const text = await mlsReport();
+      try {
+        await navigator.clipboard.writeText(text);
+        status("mls", "Report copied. Paste it in a text or email to Elliot.", "ok");
+      } catch {
+        prompt("Copy this report and send it to Elliot:", text);
+      }
+    };
   }
+  async function mlsReport() {
+    const auth = await settings.get("mlsAuth");
+    const d = window.__mlsDiag;
+    const ua = navigator.userAgent;
+    const browser = /Edg\//.test(ua) ? "Edge" : /CriOS|Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "Other";
+    let storage = "ok";
+    try { localStorage.setItem("imath_probe", "1"); localStorage.removeItem("imath_probe"); } catch { storage = "blocked"; }
+    return [
+      "iMath Marketing Studio MLS report (website)",
+      "Checked: " + new Date().toLocaleString(),
+      "Page: " + location.origin + location.pathname,
+      "Browser: " + browser + (/iPhone|iPad|Android/i.test(ua) ? " on a phone or tablet" : " on a computer"),
+      "Saved data in this browser: " + storage,
+      "Signed in with Flexmls: " + (auth ? "yes" + (auth.expires_at ? ", token good until " + new Date(auth.expires_at).toLocaleTimeString() : "") + (auth.refresh_token ? ", can renew" : ", cannot renew") : "no"),
+      "Last MLS request: " + (d ? (d.ok ? "worked" : "failed, " + d.code + (d.message ? ", " + d.message : "")) + " (" + d.tool + ", " + d.at + ")" : "none yet in this visit"),
+    ].join("\n");
+  }
+  window.iMathMlsReport = mlsReport;
   dlg.querySelector('[data-test="mls"]').onclick = async () => {
     await save();
-    status("mls", "Testing...");
-    try {
-      await mcp.callTool("RealMLS", "ListingsListingSearch", { _filter: "MlsStatus Eq 'Closed'", _select: "ListingId", _limit: 1 });
-      status("mls", "Your MLS answered.", "ok");
-    } catch (err) {
-      status("mls", err.message || err.code || "Failed.", "bad");
+    if ((await testMls()) && !(await bootHadMls) && (await settings.get("mlsAuth"))) {
+      status("mls", "Connected. Your MLS answered with your login. Reloading...", "ok");
+      setTimeout(() => location.reload(), 900);
     }
   };
 

@@ -23,29 +23,49 @@ const WEB_TOOLS = {
 };
 
 export function createMcp(settings, sample) {
+  // What the last MLS call did, for the Connections report an agent can copy to Elliot.
+  const note = (ok, tool, err) => {
+    window.__mlsDiag = {
+      ok,
+      tool,
+      code: ok ? "ok" : (err && err.code) || "error",
+      message: ok ? "" : String((err && err.message) || "").slice(0, 300),
+      at: new Date().toISOString(),
+    };
+  };
+
   // Relay path: the agent signed in with their own Flexmls login (Connect my MLS).
   async function refreshMlsAuth(auth) {
+    if (!auth || !auth.refresh_token) {
+      await settings.set("mlsAuth", null);
+      throw { code: "needs_reauth", message: "Your MLS sign in expired. Click Connect my MLS in Connections." };
+    }
     let res = null;
-    if (auth && auth.refresh_token) {
+    try {
       res = await fetch(`${MLS_RELAY_URL.replace(/\/$/, "")}/auth/refresh`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ refresh_token: auth.refresh_token, client_id: auth.client_id }),
-      }).catch(() => null);
-    }
+      });
+    } catch {}
     const body = res && (await res.json().catch(() => null));
-    if (!res || !res.ok || !body || !body.access_token) {
+    if (res && res.ok && body && body.access_token) {
+      const next = {
+        access_token: body.access_token,
+        refresh_token: body.refresh_token || auth.refresh_token,
+        client_id: auth.client_id,
+        expires_at: Date.now() + (Number(body.expires_in) || 3600) * 1000,
+      };
+      await settings.set("mlsAuth", next);
+      return next;
+    }
+    // Only a clear refusal ends the sign in. A dropped connection or a busy sign in service
+    // keeps it, so one bad moment never signs an agent out.
+    if (res && res.status === 401) {
       await settings.set("mlsAuth", null);
       throw { code: "needs_reauth", message: "Your MLS sign in expired. Click Connect my MLS in Connections." };
     }
-    const next = {
-      access_token: body.access_token,
-      refresh_token: body.refresh_token || auth.refresh_token,
-      client_id: auth.client_id,
-      expires_at: Date.now() + (Number(body.expires_in) || 3600) * 1000,
-    };
-    await settings.set("mlsAuth", next);
-    return next;
+    throw { code: "server_unavailable", message: (body && body.error) || "Could not reach the MLS sign in service. Try again in a minute.", retryable: true };
   }
 
   async function callMlsRelay(tool, args, signal, auth) {
@@ -59,7 +79,7 @@ export function createMcp(settings, sample) {
         });
       } catch (err) {
         if (signal?.aborted) throw { code: "cancelled" };
-        throw { code: "unsupported", message: "Could not reach the MLS relay.", retryable: true };
+        throw { code: "server_unavailable", message: "Could not reach the MLS relay. Check your internet connection.", retryable: true };
       }
     };
     if (auth.expires_at && Date.now() > auth.expires_at - 60000 && auth.refresh_token) {
@@ -67,13 +87,18 @@ export function createMcp(settings, sample) {
     }
     let res = await send(auth.access_token);
     if (res.status === 401) {
-      auth = await refreshMlsAuth(auth); // throws needs_reauth when the refresh fails
+      auth = await refreshMlsAuth(auth); // throws needs_reauth only when Flexmls refuses the refresh
       res = await send(auth.access_token);
     }
     const body = await res.json().catch(() => ({}));
-    if (res.status === 401) throw { code: "needs_reauth", message: body.error || "Your MLS sign in expired. Click Connect my MLS in Connections." };
+    if (res.status === 401) {
+      await settings.set("mlsAuth", null);
+      throw { code: "needs_reauth", message: body.error || "Your MLS sign in expired. Click Connect my MLS in Connections." };
+    }
+    // Signed in, but Flexmls will not serve this login: signing in again does not help.
+    if (res.status === 403) throw { code: "forbidden", message: body.error || "Flexmls refused AI access for your login. Turn on the MCP server under Preferences, AI Settings in Flexmls." };
     if (res.status === 429) throw { code: "rate_limited", retryable: true, retryAfterMs: 2000 };
-    if (!res.ok) throw { code: body.code || "error", message: body.error || `MLS relay error ${res.status}`, retryable: res.status >= 500 };
+    if (!res.ok) throw { code: body.code === "unavailable" ? "server_unavailable" : body.code || "error", message: body.error || `MLS relay error ${res.status}`, retryable: res.status >= 500 && body.code !== "tool_error" };
     return body.content ? { payload: body.payload, content: body.content } : { payload: body.payload };
   }
 
@@ -135,7 +160,16 @@ export function createMcp(settings, sample) {
 
   return {
     async callTool(server, tool, args, opts = {}) {
-      if (server === MLS && MLS_TOOLS.includes(tool)) return callMls(tool, args, opts.signal);
+      if (server === MLS && MLS_TOOLS.includes(tool)) {
+        try {
+          const out = await callMls(tool, args, opts.signal);
+          note(true, tool);
+          return out;
+        } catch (err) {
+          if (!err || err.code !== "cancelled") note(false, tool, err);
+          throw err;
+        }
+      }
       if (server === WEB && WEB_TOOLS[tool]) return callWeb(tool, args || {}, opts.signal);
       throw { code: "server_not_found", message: `${server} / ${tool} is not available in this build.` };
     },
