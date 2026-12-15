@@ -34,11 +34,17 @@ No AI Settings entry? Update Flexmls, or ask realMLS member support to enable th
 
 ### 2. Connect your MLS
 
-1. On the Studio or CMA page, click **Connections** at the bottom right.
+1. On the Studio or CMA page, click **Connections** at the bottom right (or **Connect my MLS** in the checklist under Tips and Limits).
 2. Click **Connect my MLS**. A Flexmls sign in window opens.
-3. Sign in with **your own** Flexmls username and password and click **Allow**. The window closes itself and the page reloads.
+3. Sign in with **your own** Flexmls username and password and click **Allow**. The window closes, the page checks that your MLS answers, and reloads by itself.
 
-Your password goes only to Flexmls. The sign in travels through the team relay, which stores and logs nothing; your MLS access stays in your own browser.
+Every agent connects with their own Flexmls login. Your password goes only to Flexmls. The sign in travels through the team relay, which stores and logs nothing; your MLS access stays in your own browser.
+
+If it does not connect:
+
+- **No window opens, or it never finishes.** In Connections click **Sign in in this tab instead**.
+- **It says Flexmls refused AI access.** Step 1 is not done for your login. Turn on the MCP server under Preferences, AI Settings in Flexmls, then click **Test**.
+- **Anything else.** In Connections click **Copy a report for Elliot** and send it to him. It says exactly what your MLS answered.
 
 ### 3. Optional: AI writing tools
 

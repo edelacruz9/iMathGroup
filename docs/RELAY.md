@@ -4,10 +4,12 @@ One small Cloudflare Worker on Elliot's free account serves every agent on the w
 
 What it does:
 
-- **Sign in.** `Connect my MLS` opens `relay/auth/start`, which sends the agent to the real Flexmls sign in page (standard OAuth with PKCE). The password is typed only on Flexmls. The resulting tokens go back to that agent's own browser and nowhere else.
+- **Sign in.** `Connect my MLS` sends the agent to `relay/auth/start`, which registers a sign in with Flexmls and passes the agent on to the real Flexmls sign in page (standard OAuth with PKCE). The password is typed only on Flexmls. Flexmls sends the agent back to the relay, and the relay hands a one time code to the Studio page in the address fragment (browsers never send that part to a server). The Studio page then swaps the code for tokens at `relay/auth/token`, proving itself with a secret that never left the agent's browser, and saves the tokens in that browser only.
+  - No cookies, and nothing depends on the sign in window remembering which window opened it, so it works the same in Chrome, Edge, Safari and Firefox, on phones, and when pop ups are blocked (the sign in then happens in the same tab).
+  - Every agent signs in with their own Flexmls login. Nobody shares Elliot's.
 - **Forward.** The Studio's read-only MLS calls go to `relay/tool/<name>` with the agent's token, and the relay makes the matching MCP call to `mcp.flexmls.com`. Results come back in the same shape the Claude runtime returns, so the Studio code does not care which runtime it is on.
 
-It stores and logs nothing, has no secrets, and only answers the origins in `ALLOWED_ORIGINS`. Only the eight read-only tools the Studio uses are forwarded.
+It stores and logs nothing, has no secrets, and only answers the origins in `ALLOWED_ORIGINS`. When Flexmls refuses something, the relay passes Flexmls's own words back to the Studio so the agent sees the real reason (for example, AI access not turned on in Flexmls AI Settings) instead of a plain not connected. Only the eight read-only tools the Studio uses are forwarded.
 
 ## Deploy from the Cloudflare dashboard (no coding)
 
