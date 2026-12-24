@@ -16,7 +16,7 @@
     <img id="mastLogo" alt="iMath Group and United Real Estate Gallery">
     <div>
       <h1>Marketing Studio<i>.</i></h1>
-      <p>Social posts, business cards, open house flyers, yard signs, email signatures, listing videos, CMA and investor reports and more. Your name leads, the iMath Group and United Real Estate Gallery lockup keeps every piece compliant.</p>
+      <p>Social posts, business cards, open house flyers, yard signs, email signatures, listing videos, CMA and investor reports and more. Your name leads, and the right logos and license lines come built in, for realtors and for loan officers.</p>
     </div>
   </div>
 </header>
@@ -88,7 +88,7 @@
     <div class="roster-pick"><label for="p_roster">Who are you?</label><select id="p_roster"></select><a class="mini" href="https://claude.ai/artifact/RokUo5PwekPu9LRkV2KRyx#join" target="_blank" rel="noopener">Not listed? Onboarding sheet</a><p class="note" id="p_rosterNote"></p></div>
     <div class="grid pgrid">
       <label>Name as licensed<input type="text" id="p_agentName" autocomplete="name"></label>
-      <label>Title<select id="p_titleSel"><option>REALTOR®</option><option>Sales Associate</option><option>Broker Associate</option><option>Team Lead</option><option value="__custom">Custom</option></select></label>
+      <label>Title<select id="p_titleSel"><option>REALTOR®</option><option>Sales Associate</option><option>Broker Associate</option><option>Team Lead</option><option>Loan Officer</option><option value="__custom">Custom</option></select></label>
       <label id="customTitleWrap" hidden>Custom title<input type="text" id="p_customTitle"></label>
       <label>Phone<input type="tel" id="p_phone" placeholder="904.555.0123"></label>
       <label>Email<input type="email" id="p_email"></label>
@@ -110,15 +110,23 @@
 <section data-panel="social" id="social">
   <div class="eyebrow">Instagram, Facebook, TikTok, LinkedIn, Google</div>
   <h2>Social Posts<span class="dot">.</span></h2>
-  <p class="lede">Pick a template and size, add your photo and details, then download a ready to post image, a swipeable carousel, or a lightly branded video with a matching caption.</p>
+  <p class="lede">Pick a template and size, add your photo and details, then download a ready to post image, an animated video with music, a swipeable carousel, or your own video with light branding. Every one comes with a matching caption.</p>
+  <div class="seg modeseg" id="postRole" role="group" aria-label="Who is posting"><button type="button" class="chip" data-r="re" aria-pressed="true">Realtor posts</button><button type="button" class="chip" data-r="lo" aria-pressed="false">Loan officer posts</button></div>
+  <p class="note" id="roleNote"></p>
+  <div class="today" id="todayPlan"></div>
+  <details class="gallery" id="gallery"><summary>See every post with pictures</summary><div id="galGrid"></div></details>
   <div class="builder">
     <div class="stage">
-      <div class="canvasbox"><img id="preview" alt="Post preview"><canvas id="vidCanvas" hidden aria-label="Video preview"></canvas><video id="vidSrc" playsinline preload="auto" hidden></video></div>
+      <div class="canvasbox"><img id="preview" alt="Post preview"><canvas id="moCanvas" hidden aria-label="Animated post preview"></canvas><canvas id="vidCanvas" hidden aria-label="Video preview"></canvas><video id="vidSrc" playsinline preload="auto" hidden></video></div>
       <div class="carstrip" id="carStrip" hidden></div>
       <div class="vidbar" id="vidBar" hidden><button class="btn" type="button" id="vidPlay">Play</button><input type="range" id="vidSeek" min="0" max="1000" value="0" aria-label="Scrub video"><span id="vidTime">0:00</span></div>
+      <div class="vidbar" id="moBar" hidden><button class="btn" type="button" id="moPlay">Play</button><input type="range" id="moSeek" min="0" max="1000" value="0" aria-label="Scrub the animated post"><span id="moTime">0:00</span></div>
       <div class="meta"><span id="sizeInfo"></span><span id="useInfo"></span></div>
+      <p class="warn" id="postWarn" role="alert" hidden></p>
       <div class="actions">
         <button class="btn green" id="dl" type="button">Download PNG</button>
+        <button class="btn" id="share" type="button" hidden>Share</button>
+        <button class="btn ghost" id="dlCover" type="button" hidden>Cover image</button>
         <button class="btn ghost" id="dlPdf" type="button" hidden>LinkedIn PDF</button>
         <button class="btn ghost" id="copyCap" type="button">Copy caption</button>
         <button class="btn ghost" id="pack" type="button">Starter pack (zip)</button>
@@ -126,6 +134,22 @@
       <div class="status" id="status" role="status"></div>
     </div>
     <div>
+      <div class="panel" id="loPostPanel" hidden>
+        <h3>Posting as <small>Shown on every loan officer post</small></h3>
+        <label>Loan officer<select id="lp_who"></select></label>
+        <details class="lpbox" id="lp_box"><summary>Name, NMLS number, contact and photo</summary>
+          <div class="grid">
+            <label class="full">Name as it appears in NMLS<input type="text" id="lp_name"></label>
+            <label>Title<input type="text" id="lp_title"></label>
+            <label>Individual NMLS number<input type="text" id="lp_nmls" inputmode="numeric"></label>
+            <label>Phone<input type="tel" id="lp_phone"></label>
+            <label>Email<input type="email" id="lp_email"></label>
+            <label class="full">Social handle (optional)<input type="text" id="lp_social" placeholder="@yourhandle"></label>
+            <label class="check full"><input type="checkbox" id="lp_spanish"> I speak Spanish (adds "Se habla español")</label>
+            <div class="file full"><span id="lp_photoName"></span><input type="file" id="lp_photoIn" accept="image/*" aria-label="Upload a loan officer headshot"></div>
+          </div>
+        </details>
+      </div>
       <div class="panel">
         <h3>Template and size</h3>
         <div class="seg" id="postType" role="group" aria-label="Post type"></div>
@@ -139,9 +163,18 @@
         <div class="grid" id="fields" style="margin-top:12px"></div>
         <ul class="remind" id="remind"></ul>
       </div>
+      <div class="panel" id="moPanel" hidden>
+        <h3>Animated post <small>Ready for Reels, Stories and TikTok</small></h3>
+        <p class="note">Three beats: your opening line, the post itself coming alive, then your contact card. Put *stars* around the words you want in color.</p>
+        <div class="grid" id="moHook"></div>
+        <h4 class="sub">Sound</h4>
+        <div class="seg" id="moSounds" role="group" aria-label="Sound"></div>
+        <div class="actions" style="margin-bottom:12px"><button class="btn ghost" type="button" id="moListen">Play with sound</button></div>
+        <ul class="remind"><li>The music is made right here, so it is free to use anywhere. To ride a trending song instead, choose No sound and add the song in the app.</li><li>Your name and the license line stay on screen the whole time.</li></ul>
+      </div>
       <div class="panel" id="carPanel" hidden>
         <h3>Carousel slides <small id="carCount"></small></h3>
-        <p class="note">Slide 1 is the template above. Add up to 9 more. Every slide carries the brokerage line; the last slide is your contact card.</p>
+        <p class="note">Slide 1 is the template above. Add up to 9 more. Every slide carries the license line; the last slide is your contact card.</p>
         <div class="slides" id="slides"></div>
         <div class="actions" style="margin-bottom:10px"><button class="btn ghost" type="button" id="addSlide">Add slide</button><button class="mini" type="button" id="resetSlides">Reset to suggested slides</button></div>
       </div>
@@ -162,11 +195,16 @@
           <div class="full"><label>Style</label><div class="seg" id="vidStyle" role="group" aria-label="Banner style"></div></div>
           <div class="full"><label>Position and timing</label><div class="seg" id="vidPos" role="group" aria-label="Banner position"></div><div class="seg" id="vidWhen" role="group" aria-label="Banner timing"></div></div>
         </div>
-        <ul class="remind"><li>The brokerage name always stays on screen. If you turn off both the header and footer, a small license line appears by itself.</li><li>Keep this tab open and visible while the video exports. It records in real time.</li></ul>
+        <ul class="remind"><li>The license line always stays on screen. If you turn off both the header and footer, it appears by itself.</li><li>Keep this tab open and visible while the video exports. It records in real time.</li></ul>
       </div>
       <div class="panel">
         <h3>Caption <small>Edit before posting</small></h3>
         <pre class="cap" id="caption"></pre>
+      </div>
+      <div class="panel" id="adPanel" hidden>
+        <h3>My ad records <small id="adCount"></small></h3>
+        <p class="note" id="adNote"></p>
+        <div class="actions" style="margin-bottom:12px"><button class="btn ghost" type="button" id="adDl">Download my ad records</button></div>
       </div>
     </div>
   </div>
@@ -768,7 +806,7 @@
   <div class="rules">
     <div class="rule key">
       <h3>The locked footer</h3>
-      <p>Every piece carries the combined iMath Group and United Real Estate Gallery lockup, the license number, and Equal Housing Opportunity, right next to your contact info. Never crop it, cover it, resize one half, or rebuild it by hand.</p>
+      <p>Realtor pieces carry the combined iMath Group and United Real Estate Gallery lockup, the license number, and Equal Housing Opportunity. Loan officer pieces carry iMath Group powered by Cornerstone First Mortgage, both NMLS numbers, and Equal Housing Lender. The two never mix. Never crop a footer, cover it, resize one half, or rebuild it by hand.</p>
     </div>
     <div class="rule">
       <h3>Florida advertising rules</h3>
@@ -780,7 +818,18 @@
     </div>
     <div class="rule">
       <h3>Mortgage on real estate pieces</h3>
-      <p>Social posts stay real estate only. For flyers and signs, add a loan officer only through the generator option, which adds the NMLS numbers, Cornerstone First Mortgage license, and Equal Housing Lender language. Never type rates, payments, or down payment amounts on a real estate piece. Split co branded printing costs with your loan officer in proportion to the space each of you uses.</p>
+      <p>Realtor posts stay real estate only. Loan officers have their own posts: use the switch at the top of Social Posts. For flyers and signs, add a loan officer only through the generator option, which adds the NMLS numbers, Cornerstone First Mortgage license, and Equal Housing Lender language. Never type rates, payments, or down payment amounts on a real estate piece. Split co branded printing costs with your loan officer in proportion to the space each of you uses.</p>
+    </div>
+    <div class="rule">
+      <h3>Loan officer posts</h3>
+      <ul>
+        <li>Your NMLS number, Cornerstone First Mortgage, NMLS 173855, and Equal Housing Lender appear on every one.</li>
+        <li>No rates, payments, loan terms or down payment figures. Any one of them calls for a full set of disclosures under Regulation Z. Teach, then ask people to message you.</li>
+        <li>No promises: never guaranteed, always approved, or a good time to buy.</li>
+        <li>Pre-qualified and pre-approved are not the same thing. Use the one that is true.</li>
+        <li>Partner posts thank and feature. Never offer or accept anything of value for a referral (RESPA).</li>
+        <li>Keep a sample of every ad for two years. The studio saves one with each download; download your ad records monthly.</li>
+      </ul>
     </div>
     <div class="rule">
       <h3>Fair Housing language</h3>
@@ -804,7 +853,7 @@
       <ul>
         <li>Warm, confident, and local, like a trusted neighbor who knows the market.</li>
         <li>Lead with the client's goal, not the transaction.</li>
-        <li>No emojis, hyphens, or dashes in captions.</li>
+        <li>No long dashes in captions. Hyphens only where spelling needs them, like pre-approved. A light emoji is fine where it fits.</li>
         <li>Spanish captions are written, not machine translated. Keep "usted" for clients.</li>
       </ul>
     </div>
@@ -817,13 +866,14 @@
       <p>Impact, Mindset, Authenticity, Together, Hustle. That's the math behind iMath. Humble + Hungry + Smart.</p>
     </div>
   </div>
-  <p class="src">Rule sources: <a href="https://www.law.cornell.edu/regulations/florida/Fla-Admin-Code-Ann-R-61J2-10-025" target="_blank" rel="noopener">Fla. Admin. Code 61J2-10.025 (Advertising)</a> and <a href="https://www.law.cornell.edu/regulations/florida/Fla-Admin-Code-Ann-R-61J2-10-026" target="_blank" rel="noopener">61J2-10.026 (Team or Group Advertising)</a>. This page is a brand guide, not legal advice; check with the broker of record when in doubt.</p>
+  <p class="src">Rule sources: <a href="https://www.law.cornell.edu/regulations/florida/Fla-Admin-Code-Ann-R-61J2-10-025" target="_blank" rel="noopener">Fla. Admin. Code 61J2-10.025 (Advertising)</a> and <a href="https://www.law.cornell.edu/regulations/florida/Fla-Admin-Code-Ann-R-61J2-10-026" target="_blank" rel="noopener">61J2-10.026 (Team or Group Advertising)</a>, <a href="https://www.consumerfinance.gov/rules-policy/regulations/1026/24/" target="_blank" rel="noopener">Regulation Z 1026.24 (Advertising)</a> and <a href="https://m.flsenate.gov/Statutes/494.00165" target="_blank" rel="noopener">F.S. 494.00165 (Mortgage advertising)</a>. This page is a brand guide, not legal advice; check with the broker of record when in doubt.</p>
 </section>
 
 <section id="captions">
   <div class="eyebrow">English and Spanish</div>
   <h2>Caption Library<span class="dot">.</span></h2>
-  <p class="lede">Every template has a matching caption in both languages. Words in braces fill in automatically in the Post Builder. Always end with the signature so the brokerage name sits beside your contact info.</p>
+  <p class="lede">Every template has a matching caption in both languages. Words in braces fill in automatically in the Post Builder. Always end with the signature so the company name and license sit beside your contact info.</p>
+  <div class="seg" id="capRole" role="group" aria-label="Whose captions"><button type="button" class="chip" data-r="re" aria-pressed="true">Realtor captions</button><button type="button" class="chip" data-r="lo" aria-pressed="false">Loan officer captions</button></div>
   <div class="caplist" id="caplist"></div>
   <div class="tags" id="tagsets"></div>
 </section>
@@ -831,23 +881,36 @@
 <section id="calendar">
   <div class="eyebrow">A rhythm anyone can keep</div>
   <h2>Weekly Content Calendar<span class="dot">.</span></h2>
-  <p class="lede">Five posts a week keeps you visible without burning out. Swap days as needed; keep the mix.</p>
+  <p class="lede">Five posts a week keeps you visible without burning out. Swap days as needed; keep the mix. The Social Posts tab shows the idea for today.</p>
+  <h3 class="calh">Realtors</h3>
   <div class="tablewrap"><table>
     <thead><tr><th>Day</th><th>Post</th><th>Template</th><th>Best size</th></tr></thead>
     <tbody>
-      <tr><td><b>Monday</b></td><td>Teach something useful</td><td><span class="pill">Home Tip</span></td><td>Feed 4:5</td></tr>
-      <tr><td><b>Tuesday</b></td><td>Listing activity, yours or the team's with permission</td><td><span class="pill">Just Listed</span> <span class="pill">Under Contract</span></td><td>Feed 4:5 and Story</td></tr>
-      <tr><td><b>Wednesday</b></td><td>Show your community</td><td><span class="pill">Community Spotlight</span></td><td>Feed 4:5, Google Business</td></tr>
+      <tr><td><b>Monday</b></td><td>Teach something useful</td><td><span class="pill">Home Tip</span> <span class="pill">Myth vs Fact</span> <span class="pill">Seller Tip</span></td><td>Feed 4:5</td></tr>
+      <tr><td><b>Tuesday</b></td><td>Listing activity, yours or the team's with permission</td><td><span class="pill">Coming Soon</span> <span class="pill">Just Listed</span> <span class="pill">Under Contract</span></td><td>Feed 4:5 and Story</td></tr>
+      <tr><td><b>Wednesday</b></td><td>Show your community</td><td><span class="pill">Community Spotlight</span> <span class="pill">Neighborhood Guide</span></td><td>Feed 4:5, Google Business</td></tr>
       <tr><td><b>Thursday</b></td><td>Build trust in you</td><td><span class="pill">Client Story</span> <span class="pill">Meet the Agent</span></td><td>Square</td></tr>
       <tr><td><b>Friday</b></td><td>Wins and weekend plans</td><td><span class="pill">Just Sold</span> <span class="pill">New Keys</span> <span class="pill">Open House</span></td><td>Feed 4:5 and Story</td></tr>
       <tr><td><b>Monthly</b></td><td>First week market numbers, mid month a values post</td><td><span class="pill">Market Update</span> <span class="pill">iMath Values</span></td><td>Square, LinkedIn</td></tr>
+    </tbody>
+  </table></div>
+  <h3 class="calh">Loan officers</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Day</th><th>Post</th><th>Template</th><th>Best size</th></tr></thead>
+    <tbody>
+      <tr><td><b>Monday</b></td><td>Teach something useful</td><td><span class="pill">Myth vs Fact</span> <span class="pill">Mortgage Tip</span> <span class="pill">Word of the Day</span></td><td>Animated 9:16</td></tr>
+      <tr><td><b>Tuesday</b></td><td>Loan options, one at a time</td><td><span class="pill">First Time Buyer</span> <span class="pill">VA Loan</span> <span class="pill">FHA Loan</span> <span class="pill">Conventional Loan</span></td><td>Carousel, Feed 4:5</td></tr>
+      <tr><td><b>Wednesday</b></td><td>Take care of your realtors</td><td><span class="pill">Realtor Playbook</span> <span class="pill">Partner Spotlight</span></td><td>Feed 4:5, LinkedIn</td></tr>
+      <tr><td><b>Thursday</b></td><td>Build trust in you</td><td><span class="pill">Client Story</span> <span class="pill">Why I Do This</span></td><td>Square</td></tr>
+      <tr><td><b>Friday</b></td><td>Wins and weekend plans</td><td><span class="pill">Clear to Close</span> <span class="pill">Just Funded</span> <span class="pill">Available This Weekend</span></td><td>Animated 9:16, Story</td></tr>
+      <tr><td><b>Monthly</b></td><td>First week market numbers, mid month a class</td><td><span class="pill">904 Market Board</span> <span class="pill">Homebuyer Class</span></td><td>Animated 9:16, Feed 4:5</td></tr>
     </tbody>
   </table></div>
   <div class="dates">
     <div class="date"><b>Sept 15 to Oct 15</b>Hispanic Heritage Month. A strong moment for bilingual posts.</div>
     <div class="date"><b>Oct 31</b>Halloween. Community events, safe trick or treat spots.</div>
     <div class="date"><b>Nov 11</b>Veterans Day. Thank those who served.</div>
-    <div class="date"><b>Nov 26</b>Thanksgiving. Holiday Greeting template.</div>
+    <div class="date"><b>Thanksgiving</b>Fourth Thursday of November. Holiday Greeting template.</div>
     <div class="date"><b>Dec 25 and Jan 1</b>Holiday and New Year greetings.</div>
   </div>
 </section>
