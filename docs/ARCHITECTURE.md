@@ -56,14 +56,20 @@ Models: `default` tier is `claude-opus-5-5` with server-side refusal fallback on
 | 11-research.js | m9 | `iMathResearch` online lookup helpers |
 | 12-email-signature.js | m10 | `iMathSig` email signatures |
 | 13-social-render.js | m11 | `iMathSocialX` social post rendering |
+| 13-post-engine.js | new | `iMathPostKit` looks, text layout and blocks for the newer posts; picks readable ink in every palette |
+| 13-post-plus.js | new | The loan officer posts and the added realtor posts: fields, captions, reminders, carousel slides, hashtags, and the "no figures" check |
+| 13-post-motion.js | new | `iMathMotion` turns any post into a short video: records the drawing, animates it, adds music, exports MP4 |
 | 14-doc-import.js | m12 | `iMathDoc` importing Word, PDF and text |
 | 15-create-core.js | m13 | `iMathCreate` Create Anything core |
 | 16-create-render.js | m14 | `iMathCreateR` Create Anything rendering |
 | 17-data-sheet.js | m15 | `iMathDataSheet` PDF data sheets |
 | 18-gifenc.js | (lib) | GIF encoder |
+| 18-mp4-muxer.js | (lib) | MP4 writer (MIT license) |
+| 18-ad-records.js | new | `iMathAds` dated samples of loan officer ads, kept in the browser, downloaded as one zip |
 | 19-icons.js | m16 | Icon set |
 | 20-listing-video-render.js | m17 | `iMathLV` listing video rendering |
 | 21-calculators.js | m18 | `iMathCalc` buydown, payment and HELOC tools |
+| 21-title-fees.js | new | `iMathTitle` Florida title premiums, recording, stamps, intangible tax and local custom for all 67 counties; the title, seller net and cash to close tools |
 | 22-cma-engine.js | m19 | `iMathCMA` comps, adjustments, market stats |
 | 23-cma-chat.js | m20 | `iMathCMAChat` copy-paste CMA through Claude |
 | 24-cma-report.js | m21 | `iMathReport` CMA and investor report |

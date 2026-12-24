@@ -66,7 +66,7 @@ Elliot sends you a file called `roster.json`. In **Connections**, under **Team r
 
 ## Pull listings from the MLS
 
-On **Social Posts** (Just Listed, Open House, Under Contract, Just Sold) and **Open House Flyers**, choose **Pull from MLS**, type the MLS number or street address, and click **Pull listing**. It fills the address, city, price, beds, baths and square feet. Check the photo box to also bring in the listing photos.
+On **Social Posts** (any realtor post with an address, such as Just Listed, Price Improvement or Just Sold) and **Open House Flyers**, choose **Pull from MLS**, type the MLS number or street address, and click **Pull listing**. It fills the address, city, price, beds, baths and square feet. Check the photo box to also bring in the listing photos.
 
 - **Social Posts** use the primary photo.
 - **Open House Flyers** show every listing photo. Tap up to four in the order you want them; **1** is the large hero photo. The first four are chosen for you until you change them.

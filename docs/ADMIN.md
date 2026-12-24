@@ -49,6 +49,18 @@ If you regenerate `public/legacy/` from the artifact, run `tools/rebuild/strip_r
 
 The owner approval flow still works the same way: agents email a submission, you test it in the Tool Library owner panel, and approved tools are added to `window.__IMATH_LIB` in `03-library.js`. Commit the change to publish it.
 
+## Social posts: realtors and loan officers
+
+- Every template belongs to a side (`roles` in `13-post-plus.js`). The switch at the top of Social Posts sets itself from **Who are you?** and is remembered.
+- Realtor posts carry iMath Group with United Real Estate Gallery. Loan officer posts carry only iMath Group powered by Cornerstone First Mortgage, both NMLS numbers, FL MLD1510 and Equal Housing Lender. The kit draws the footer; templates cannot change it.
+- To add a post, copy a `post({ ... })` block in `13-post-plus.js`: its fields, English and Spanish words, layout, reminders and captions are all in one place. Animation, carousel and every size come with it.
+- Loan officer posts never carry rates, payments, loan terms or down payment figures (Regulation Z, 12 CFR 1026.24). The page names the words it found and holds the download until they are gone. The list is `RULES` in `13-post-plus.js`.
+- Update each year: the loan limit in `lo_limits` (FHFA announces it in late November). Update monthly: the numbers in `lo_board`, or type them on the page.
+
+## Florida title fees
+
+`21-title-fees.js` holds the rates and the county customs. Sources: Florida Administrative Code 69O-186.003 and 69O-186.005 (premiums, Form 9), F.S. 28.24 (recording), chapters 201 and 199 (stamps, intangible tax). Who pays the owner's policy is custom, not law. When a rate changes, change it there; the title calculator, title quote, seller net sheet and cash to close all follow.
+
 ## Regenerating from a newer artifact
 
 If you change the Studio in Claude first, rebuild `public/legacy/` from the published page with the scripts in `tools/rebuild/` (see its README). Review the diff before committing.
