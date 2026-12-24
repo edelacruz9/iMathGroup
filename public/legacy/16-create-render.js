@@ -54,7 +54,7 @@
     const Q = X.baseLabel || "the price";
     return v.fmt(k, "currency") + ", which is " + Math.round((E || 0) * 10000) / 100 + "% of " + Q;
   };
-  const P = X => "<tr>" + (X.t.columns || []).map(G => "<th>" + V(G.label) + "</th>").join("") + "</tr>" + X.rows.map(G => "<tr>" + G.map((k, E) => "<td class=\"" + (E ? "n" : "") + "\">" + S(k, X.t.columns[E]) + "</td>").join("") + "</tr>").join("");
+  const P = X => "<tr>" + (X.t.columns || []).map(G => "<th>" + V(G.label) + "</th>").join("") + "</tr>" + X.rows.map(G => "<tr>" + G.map((k, E) => "<td class=\"" + (E && (X.t.columns[E] || {}).align !== "left" ? "n" : "") + "\">" + S(k, X.t.columns[E]) + "</td>").join("") + "</tr>").join("");
   Z.iMathCreateR = {
     flyerHTML: function (X, G) {
       const k = X.layout || (X.image ? "hero" : "type");

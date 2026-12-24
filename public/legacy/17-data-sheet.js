@@ -329,7 +329,7 @@
           K.rect(v, Bv, 532, BZ, "F");
           B1("M800", Bh.small ? 5.8 : 6.8, j.white);
           BW.forEach((Bp, Bk) => {
-            const BR = Bk > 0;
+            const BR = Bk > 0 && Bn[Bk].align !== "left";
             Bp.forEach((Bu, Bt) => B2(Bu, BR ? Bz[Bk] + BC[Bk] * Bx - 5 : Bz[Bk] + 6, Bv + (BI ? Bp.length > 1 ? 9.5 + Bt * 7.5 : 13.5 : 11.3), {
               align: BR ? "right" : undefined,
               cs: Bh.small ? 0.1 : 0.7
@@ -348,7 +348,7 @@
             K.rect(v, Bv, 532, BA, "F");
           }
           Bp.forEach((BR, Bu) => {
-            const Bt = Bu > 0;
+            const Bt = Bu > 0 && Bn[Bu].align !== "left";
             B1(Bt ? "O600" : "O400", Bw, j.ink);
             B2(BR, Bt ? Bz[Bu] + BC[Bu] * Bx - (Bh.small ? 5 : 7) : Bz[Bu] + (Bh.small ? 6 : 7), Bv + 10.6, {
               align: Bt ? "right" : undefined
@@ -458,6 +458,7 @@
                 Bd(BA.title || BW.t.title || "Details", BA.sub);
                 const BI = (BW.t.columns || []).map((BZ, BN) => ({
                   label: BZ.label,
+                  align: BZ.align,
                   w: BZ.w || (BN ? 1.1 : 1.3)
                 }));
                 BD(BI, BW.rows.slice(0, BA.maxRows || 600).map(BZ => BZ.map((BN, Bp) => {

@@ -527,6 +527,15 @@
         maximumFractionDigits: Math.abs(k) < 1000 && k % 1 ? 2 : 0
       });
     }
+    if (z === "currency2") {
+      return (k < 0 ? "−$" : "$") + Math.abs(k).toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+    if (z === "percent1") {
+      return (k * 100).toFixed(1) + "%";
+    }
     if (z === "percent") {
       const O = Math.abs(k) <= 1.5 ? k * 100 : k;
       return O.toFixed(O % 1 ? Math.abs(O) < 10 ? 3 : 2 : 0).replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "") + "%";

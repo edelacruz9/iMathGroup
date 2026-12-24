@@ -103,6 +103,19 @@
       serving: "SIRVIENDO A"
     }
   };
+  // Which company the piece belongs to. Real estate posts carry the iMath and United Real Estate Gallery
+  // lockup. Loan officer posts ("mortgage") carry only iMath Group powered by Cornerstone First Mortgage,
+  // the loan officer's NMLS and Cornerstone's NMLS and Florida license. Set by draw() for each piece.
+  let BRAND = null;
+  const EHL = {
+    en: "Equal Housing Lender",
+    es: "Prestamista de igualdad de vivienda"
+  };
+  const loanLines = (d, lang) => {
+    const n = String(d.nmls || "").replace(/[^0-9]/g, "");
+    const t = window.iMathTheme;
+    return [(d.agentName || "Loan Officer") + (n ? "  NMLS " + n : ""), "Cornerstone First Mortgage  NMLS 173855  |  FL MLD1510", EHL[lang === "es" ? "es" : "en"]].concat(d.vaLine || t && t.on ? ["Not affiliated with or endorsed by the U.S. Department of Veterans Affairs."] : []);
+  };
   const L = [{
     id: "just_listed",
     cat: "Listings",
@@ -511,6 +524,33 @@
     M4.fillStyle = B.green;
     M4.fillRect(M5, M6, M7, Math.max(3, M8 * 0.03));
     const Ml = M7 * 0.055;
+    if (BRAND) {
+      const logo = ME ? MM.mortReverse : MM.mortColor;
+      const lh = M8 * 0.76;
+      if (logo) {
+        M4.drawImage(logo, M5 + Ml, M6 + (M8 - lh) / 2 + M8 * 0.015, logo.width * lh / logo.height, lh);
+      }
+      const lines = loanLines(BRAND, M9);
+      const room = M7 - Ml * 2 - (logo ? logo.width * lh / logo.height : 0) - M7 * 0.03;
+      let fs = Math.max(12, Math.min(M8 * (lines.length > 3 ? 0.125 : 0.142), M7 * 0.0185));
+      const w = i => {
+        G(M4, i ? 400 : 700, i === 3 ? fs * 0.84 : fs, K);
+        return M4.measureText(lines[i]).width;
+      };
+      while (fs > 11 && lines.some((x, i) => w(i) > room)) {
+        fs -= 0.5;
+      }
+      const lead = fs * 1.42;
+      const top = M6 + M8 * 0.515 - (lines.length - 1) * lead / 2 + fs * 0.36;
+      M4.textAlign = "right";
+      lines.forEach((x, i) => {
+        w(i);
+        M4.fillStyle = ME ? i ? B.soft : B.white : i ? B.gray : B.navy;
+        M4.fillText(x, M5 + M7 - Ml, top + i * lead);
+      });
+      M4.textAlign = "left";
+      return;
+    }
     const MR = ME ? MM.lockupReverse : MM.lockupColor;
     let MB = M8 * 0.6;
     let Mt = MR ? MR.width * (MB / MR.height) : 0;
@@ -590,18 +630,27 @@
     M4.fillStyle = ME ? B.white : B.navy;
     let My = Mt;
     const MY = M7 + M9 - MB;
-    while (M4.measureText(String(M5.agentName || "").toUpperCase()).width > MY && My > Mt * 0.6) {
+    while (M4.measureText(String(M5.agentName || "").toUpperCase()).width > MY && My > Mt * 0.4) {
       My -= 1;
       G(M4, 800, My, Y);
     }
     M4.fillText(String(M5.agentName || "").toUpperCase(), MB, M8 + MM * 0.43);
     let MK = String(M5.agentTitle || "").toUpperCase();
+    if (BRAND && BRAND.nmls) {
+      MK += (MK ? "   •   " : "") + "NMLS " + String(BRAND.nmls).replace(/[^0-9]/g, "");
+    }
     if (M5.bilingualBadge) {
       MK += (MK ? "   •   " : "") + (Ml === "en" ? "SE HABLA ESPAÑOL" : Ml === "es" ? "BILINGÜE" : "SE HABLA ESPAÑOL");
     }
-    G(M4, 700, MM * 0.14, Y);
+    // The title line grows with the NMLS number and the Spanish badge, so it shrinks to fit too.
+    let MZ = MM * 0.14;
+    G(M4, 700, MZ, Y);
+    while (M4.measureText(MK).width + MZ * 0.086 * MK.length > MY && MZ > MM * 0.055) {
+      MZ -= 0.5;
+      G(M4, 700, MZ, Y);
+    }
     M4.fillStyle = B.green;
-    P(M4, MK, MB, M8 + MM * 0.64, MM * 0.012, "left");
+    P(M4, MK, MB, M8 + MM * 0.64, MZ * 0.086, "left");
     G(M4, 400, MM * 0.16, K);
     M4.fillStyle = ME ? "#dbe5ef" : B.gray;
     const MH = [M5.phone, M5.email].filter(Boolean).join("   |   ");
@@ -814,10 +863,54 @@
       const MM = Object.assign({}, C, M5.data || {});
       const ME = M5.lang || "en";
       const Ma = M5.assets || {};
+      BRAND = M5.brand === "mortgage" ? {
+        agentName: MM.agentName,
+        nmls: MM.nmls,
+        vaLine: !!M8.va
+      } : null;
       M9.save();
       M9.textBaseline = "alphabetic";
       M9.textAlign = "left";
-      if (M8.kind === "cover") {
+      if (M8.scene) {
+        const lay = M1[M6] || {
+          stripH: 120,
+          agentH: 126,
+          bottom: 0,
+          pad: 52
+        };
+        const strip = M7.h - lay.bottom - lay.stripH;
+        const agentTop = strip - lay.agentH - 16;
+        M8.scene(M9, {
+          W: M7.w,
+          H: M7.h,
+          pad: lay.pad,
+          format: M6,
+          top: 0,
+          bottom: agentTop - 10,
+          lang: ME,
+          data: MM,
+          assets: Ma,
+          t: M8,
+          brand: BRAND ? "mortgage" : "realty"
+        });
+        const dark = M8.darkFoot !== false;
+        const foot = M8.footBg || (dark ? B.navyDeep : B.white);
+        M9.fillStyle = foot;
+        M9.fillRect(0, agentTop - 8, M7.w, M7.h - agentTop + 8);
+        M9.fillStyle = B.green;
+        M9.fillRect(0, agentTop - 12, M7.w, 5);
+        W(M9, MM, Ma, lay.pad, agentTop + 6, M7.w - lay.pad * 2, lay.agentH - 12, dark, M8.kind !== "agent", ME);
+        X(M9, 0, strip, M7.w, lay.stripH, ME, Ma, false);
+        if (lay.bottom) {
+          M9.fillStyle = B.navy;
+          M9.fillRect(0, strip + lay.stripH, M7.w, lay.bottom);
+          J(M9, M7.w * 0.55, M7.h, M7.w, M7.h - lay.bottom * 0.9, 9, B.green);
+          if (Ma.iconReverse) {
+            const ih = lay.bottom * 0.34;
+            M9.drawImage(Ma.iconReverse, lay.pad, strip + lay.stripH + lay.bottom * 0.3, Ma.iconReverse.width * ih / Ma.iconReverse.height, ih);
+          }
+        }
+      } else if (M8.kind === "cover") {
         (function (Ml, MR, MB, Mt, My, MY, MK, MH) {
           Ml.fillStyle = B.navy;
           Ml.fillRect(0, 0, MR, MB);
@@ -831,7 +924,7 @@
           Ml.fillStyle = B.white;
           let Mh = Mz;
           const ML = String(My.agentName || "").toUpperCase();
-          while (Ml.measureText(ML).width > MR * 0.56 - (MT - MR * 0.06) && Mh > Mz * 0.6) {
+          while (Ml.measureText(ML).width > MR * 0.56 - (MT - MR * 0.06) && Mh > Mz * 0.45) {
             Mh -= 1;
             G(Ml, 900, Mh, Y);
           }
@@ -843,12 +936,20 @@
           Ml.fill();
           Mj += Mh * 1.1;
           let MG = String(My.agentTitle || "").toUpperCase();
+          if (BRAND && BRAND.nmls) {
+            MG += "   •   NMLS " + String(BRAND.nmls).replace(/[^0-9]/g, "");
+          }
           if (My.bilingualBadge) {
             MG += "   •   SE HABLA ESPAÑOL";
           }
-          G(Ml, 700, Mz * 0.26, Y);
+          let Mg = Mz * 0.26;
+          G(Ml, 700, Mg, Y);
+          while (Ml.measureText(MG).width + Mg * 0.096 * MG.length > MR * 0.735 - MT && Mg > Mz * 0.13) {
+            Mg -= 0.5;
+            G(Ml, 700, Mg, Y);
+          }
           Ml.fillStyle = B.green;
-          P(Ml, MG, MT, Mj + Mz * 0.2, Mz * 0.025, "left");
+          P(Ml, MG, MT, Mj + Mz * 0.2, Mg * 0.096, "left");
           Mj += Mz * 0.5;
           const MS = V(My, "serviceArea", MY === "both" ? "en" : MF);
           G(Ml, 600, Mz * 0.3, K);
@@ -858,17 +959,19 @@
           G(Ml, 400, Mz * 0.26, K);
           Ml.fillStyle = "#c7d5e4";
           Ml.fillText([My.phone, My.email].filter(Boolean).join("   |   "), MT, Mj + Mz * 0.26);
-          const Mc = MK.lockupVReverse;
-          const Md = MR * 0.2;
+          const Mc = BRAND ? MK.mortReverse : MK.lockupVReverse;
+          const Md = MR * (BRAND ? 0.18 : 0.2);
           const MP = MR * 0.76;
           if (Mc) {
             const MD = Mc.height * Md / Mc.width;
-            const Me = (MB - MD) / 2 - MB * 0.05;
+            const Me = (MB - MD) / 2 - MB * (BRAND ? 0.08 : 0.05);
             Ml.drawImage(Mc, MP, Me, Md, MD);
             G(Ml, 400, Math.max(11, MB * 0.03), K);
             Ml.fillStyle = "#fff";
             const MZ = "FL Lic. CQ1066513  |  " + j[MF].eho;
-            if (Ml.measureText(MZ).width <= MR - MP - 16) {
+            if (BRAND) {
+              ["Cornerstone First Mortgage", "NMLS 173855  |  FL MLD1510", EHL[MF]].forEach((x, i) => Ml.fillText(x, MP, Me + MD + MB * 0.07 + i * Math.max(11, MB * 0.03) * 1.35));
+            } else if (Ml.measureText(MZ).width <= MR - MP - 16) {
               Ml.fillText(MZ, MP, Me + MD + MB * 0.08);
             } else {
               Ml.fillText("FL Lic. CQ1066513", MP, Me + MD + MB * 0.08);
@@ -1185,6 +1288,18 @@
       }
       M9.restore();
     },
-    tf: V
+    tf: V,
+    // Where the always visible name and license area starts, for the animated version.
+    footTop: f => {
+      const lay = M1[f] || {
+        stripH: 120,
+        agentH: 126,
+        bottom: 0
+      };
+      return H[f].h - lay.bottom - lay.stripH - lay.agentH - 28;
+    },
+    headline: U,
+    loanLines,
+    ehl: EHL
   };
 })(typeof window != "undefined" ? window : globalThis);

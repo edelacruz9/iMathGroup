@@ -136,7 +136,7 @@
     if (window.CanvasGradient) { const acs = CanvasGradient.prototype.addColorStop; CanvasGradient.prototype.addColorStop = function (o, c) { return acs.call(this, o, ACTIVE ? mapColor(c) : c); }; }
     const ft = proto.fillText;
     proto.fillText = function (text, x, y, maxW) {
-      if (!ACTIVE) return ft.apply(this, arguments);
+      if (!ACTIVE || this.__noGuard) return ft.apply(this, arguments);
       let t = text; if (PAT && typeof t === "string" && /^\s*•/.test(t)) t = t.replace("•", "★");
       const fs = this.fillStyle; let swap = null;
       if (typeof fs === "string" && GUARD.has(fs) && this.canvas && this.canvas.width * this.canvas.height < 40e6) {
@@ -263,6 +263,13 @@
     return true;
   }
   const api = {
+    // The color this text would really be painted with here, after the palette and the contrast guard.
+    // The animated posts ask once, then reuse the answer on every frame.
+    readable(ctx, text, x, y) {
+      const fs = ctx.fillStyle; if (!ACTIVE || typeof fs !== "string" || !GUARD.has(fs)) return fs;
+      try { const bg = sample(ctx, text, x, y); return bg && ratio(lumHex(fs), lum(...bg)) < 3 ? swapFor(fs, bg) : fs; } catch (e) { return fs; }
+    },
+    rawFill,
     install, register, mapColor, mapText, mapRGB, fixDom, attach, VA,
     PALETTES: PALETTES.map(p => ({ id: p.id, name: p.name, vibe: p.vibe, swatches: p.swatches, patriotic: !!p.patriotic, group: GROUPS[p.id] || "Brand and styles" })),
     paletteName: id => (BY[id] || BY.standard).name,

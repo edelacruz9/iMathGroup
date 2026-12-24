@@ -95,6 +95,9 @@
     if (X2 === "cards" && sD !== undefined && sD.isLO && sD.isLO()) {
       s6("#profile").hidden = true;
     }
+    if (X2 === "social" && sd !== undefined && sd.isLO && sd.isLO() && !sd.loMe()) {
+      s6("#profile").hidden = true;
+    }
     try {
       history.replaceState(null, "", "#" + X2);
     } catch (X5) {}
@@ -196,7 +199,7 @@
     }
   })();
   const sI = {
-    social: [],
+    social: ["imath_social_role", "imath_social_lo", "imath_social_sound"],
     cards: ["imath_lo_card"],
     flyers: [],
     signs: [],
@@ -600,6 +603,38 @@
     };
     let X4 = null;
     const X5 = document.createElement("canvas");
+
+    // ---------- who is posting: a realtor or a loan officer ----------
+    // Realtor posts carry iMath Group with United Real Estate Gallery. Loan officer posts carry only iMath
+    // Group powered by Cornerstone First Mortgage, with both NMLS numbers. They have their own templates.
+    const KEYROLE = "imath_social_role";
+    const KEYLO = "imath_social_lo";
+    const me = () => s8.get("imath_me") || {};
+    const lo = Object.assign({ id: "", edits: {} }, s8.get(KEYLO) || {});
+    let loPhoto = null;
+    const loList = () => s2.LO.filter(p => p.id !== "none");
+    if (!lo.id) lo.id = me().role === "lo" ? me().id : (s8.get("imath_lo_card") || {}).id || (loList()[0] || {}).id || "other";
+    X3.role = s0.forRole && (s8.get(KEYROLE) || me().role) === "lo" ? "lo" : "re";
+    X3.last = { re: "just_listed", lo: "lo_tip" };
+    X3.template = X3.last[X3.role];
+    const isLO = () => X3.role === "lo";
+    const tpls = () => s0.forRole ? s0.forRole(X3.role) : s0.TEMPLATES;
+    const loInfo = () => {
+      const p = s2.LO.find(q => q.id === lo.id) || {};
+      return Object.assign({ name: p.name || "", title: p.title || "Loan Officer", nmls: p.nmls || "", phone: p.phone || "", email: p.email || "", social: "", spanish: !!p.es }, lo.edits || {});
+    };
+    const loProfile = () => {
+      const p = loInfo();
+      return { agentName: p.name || "Loan Officer Name", agentTitle: p.title || "Loan Officer", nmls: String(p.nmls || "").replace(/[^0-9]/g, ""), phone: p.phone, email: p.email, social: p.social, handle: p.social || undefined, bilingualBadge: !!p.spanish, bilingual: !!p.spanish, lang: "en" };
+    };
+    const loShot = () => loPhoto || me().id === lo.id && sU.headshot || sU.lo && sU.lo[lo.id] || null;
+    const who = () => isLO() ? loProfile() : Object.assign({}, sl, sl.social && sl.social !== sg.social ? { handle: sl.social } : {});
+    const prof = () => isLO() ? loProfile() : st();
+    const fileName = (...a) => ["iMath", String(who().agentName || "agent").trim().replace(/[^A-Za-z0-9]+/g, "_"), ...a].join("_").replace(/_+/g, "_");
+    const WEEK = {
+      re: [["Open doors and favorite places", "open_house", "re_hood"], ["Teach something useful", "home_tip", "re_myth", "re_sellertip"], ["Listing activity", "just_listed", "re_soon", "under_contract"], ["Show your community", "community", "re_hood"], ["Build trust in you", "testimonial", "meet_agent", "re_anniv"], ["Wins and weekend plans", "just_sold", "buyer_closed", "open_house"], ["Start a conversation", "re_ama", "re_versus", "re_value"]],
+      lo: [["Start a conversation", "lo_ama", "lo_versus"], ["Teach something useful", "lo_tip", "lo_myth", "lo_word"], ["Loan options, one at a time", "lo_first", "lo_va", "lo_fha", "lo_conv"], ["Take care of your realtors", "lo_playbook", "lo_partner", "lo_weekend"], ["Build trust in you", "lo_story", "lo_why", "lo_meet"], ["Wins of the week", "lo_ctc", "lo_funded", "lo_preapp"], ["Show your community", "lo_community", "lo_board"]]
+    };
     const X6 = {
       address: {
         label: "Street address"
@@ -736,25 +771,31 @@
       profile_cover: ["LinkedIn places your profile photo over the lower left, so your name starts further right on that size."]
     };
     const X8 = Xd => s6("#status").textContent = Xd;
+    const MO = window.iMathMotion || null;
+    const mo = { scene: null, t: 0, on: false, last: 0, sound: s8.get("imath_social_sound") || "modern", audio: null, busy: false, stop: false, edit: "", drag: false, back: "" };
     const X9 = () => s0.TEMPLATES.find(Xd => Xd.id === X3.template);
+    function choose(id) {
+      X3.template = X3.last[X3.role] = id;
+      X3.vhead = null;
+      X3.vsub = null;
+      mo.t = 0;
+      mo.edit = "";
+      const Xw = X9().formats || s0.POST_FORMATS;
+      if (!Xw.includes(X3.format)) {
+        X3.format = Xw[0];
+      }
+      Xo();
+      Xs();
+      XX();
+      Xg();
+      Xx();
+      s7("#galGrid .galcard").forEach(q => q.setAttribute("aria-pressed", q.dataset.t === id));
+    }
     function Xs() {
       const Xd = {};
-      s0.TEMPLATES.forEach(XD => (Xd[XD.cat] = Xd[XD.cat] || []).push(XD));
+      tpls().forEach(XD => (Xd[XD.cat] = Xd[XD.cat] || []).push(XD));
       s6("#cats").innerHTML = Object.entries(Xd).map(([XD, Xw]) => "<div class=\"cat\"><b>" + XD + "</b><div class=\"chips\">" + Xw.map(Xi => "<button type=\"button\" class=\"chip\" data-t=\"" + Xi.id + "\" aria-pressed=\"" + (Xi.id === X3.template) + "\">" + Xi.name + "</button>").join("") + "</div></div>").join("");
-      s6("#cats").querySelectorAll(".chip").forEach(XD => XD.onclick = () => {
-        X3.template = XD.dataset.t;
-        X3.vhead = null;
-        X3.vsub = null;
-        const Xw = X9().formats || s0.POST_FORMATS;
-        if (!Xw.includes(X3.format)) {
-          X3.format = Xw[0];
-        }
-        Xo();
-        Xs();
-        XX();
-        Xg();
-        Xx();
-      });
+      s6("#cats").querySelectorAll(".chip").forEach(XD => XD.onclick = () => choose(XD.dataset.t));
     }
     function XX() {
       let Xd = X9().formats || s0.POST_FORMATS;
@@ -764,12 +805,16 @@
       if (X3.mode === "video") {
         Xd = [];
       }
+      if (X3.mode === "motion") {
+        Xd = ["story", "feed", "square"].filter(XD => Xd.includes(XD));
+      }
       if (Xd.length && !Xd.includes(X3.format)) {
         X3.format = Xd[0];
       }
       s6("#formats").innerHTML = Xd.map(XD => "<button type=\"button\" class=\"chip\" data-f=\"" + XD + "\" aria-pressed=\"" + (XD === X3.format) + "\">" + s0.FORMATS[XD].label + "</button>").join("");
       s6("#formats").querySelectorAll(".chip").forEach(XD => XD.onclick = () => {
         X3.format = XD.dataset.f;
+        mo.t = 0;
         XX();
         Xx();
       });
@@ -797,10 +842,11 @@
       const Xd = X9();
       s6("#tplName").textContent = Xd.name;
       s6("#photoRow").hidden = !Xd.fields.includes("photo");
+      if (!X4) s6("#photoName").textContent = "Photo: " + (Xd.photoName || "add a bright, horizontal photo you have rights to use");
       const XD = X3.lang === "both" ? ["en", "es"] : [X3.lang];
       let Xw = "";
       Xd.fields.filter(Xi => Xi !== "photo").forEach(Xi => {
-        const XZ = X6[Xi];
+        const XZ = X6[Xi] || (Xd.defs || {})[Xi];
         if (XZ) {
           if (XZ.group) {
             XZ.group.forEach(([XP, XS, Xe]) => {
@@ -823,12 +869,16 @@
       s6("#fields").innerHTML = Xw;
       s6("#fields").querySelectorAll("[data-k]").forEach(Xi => Xi.addEventListener("input", () => {
         X3.data[Xi.dataset.k] = Xi.value;
+        mo.edit = "main";
         XM();
       }));
-      s6("#remind").innerHTML = (X7[Xd.id] || []).map(Xi => "<li>" + Xi + "</li>").join("");
+      moFields();
+      s6("#remind").innerHTML = (X7[Xd.id] || Xd.remind || []).map(Xi => "<li>" + Xi + "</li>").join("");
     }
-    const XQ = () => Object.assign({}, X3.data, sl);
+    const XQ = () => Object.assign({}, X3.data, who());
     const XN = () => ({
+      mortColor: sU.mortColor,
+      mortReverse: sU.mortRev,
       lockupColor: sU.lockupH,
       lockupReverse: sU.lockupHRev,
       lockupVReverse: sU.lockupVRev,
@@ -836,7 +886,7 @@
       logoReverse: sU.logoReverse,
       iconColor: sU.iconColor,
       iconReverse: sU.iconReverse,
-      headshot: sU.headshot,
+      headshot: isLO() ? loShot() : sU.headshot,
       photo: X4
     });
     function XJ(Xd, XD, Xw, Xi) {
@@ -845,7 +895,8 @@
         format: Xw,
         lang: Xi,
         data: XQ(),
-        assets: XN()
+        assets: XN(),
+        brand: isLO() ? "mortgage" : undefined
       });
     }
     let Xr = null;
@@ -854,6 +905,12 @@
       Xr = setTimeout(Xx, 140);
     };
     function Xx() {
+      warn();
+      if (X3.mode === "motion") {
+        moShow();
+        return;
+      }
+      moPause();
       if (X3.mode === "video") {
         XY();
         return;
@@ -888,17 +945,19 @@
     }
     function Xv(Xd, XD) {
       const Xw = s0.TEMPLATES.find(Xe => Xe.id === Xd);
-      const Xi = s1.CAPTIONS[Xd];
-      const XZ = (XD === "both" ? ["en", "es"] : [XD]).map(Xe => Xj(Xi[Xe]));
+      const Xi = isLO() && s1.LO_CAPTIONS && s1.LO_CAPTIONS[Xd] || s1.CAPTIONS[Xd];
+      const HT = s1.HASHTAGS;
+      // Stars only mark highlighted words on the picture, so they never reach the caption.
+      const XZ = (XD === "both" ? ["en", "es"] : [XD]).map(Xe => Xj(Xi[Xe]).replace(/\*/g, "").replace(/\s*\n\s*/g, " "));
       if (Xd === "profile_cover") {
         return XZ.join("\n\n");
       }
-      const XP = Xj(s1.SIGNATURE[XD === "es" ? "es" : "en"]);
-      const XS = s1.HASHTAGS.core.concat(s1.HASHTAGS[Xw.cat] || [], XD !== "en" ? s1.HASHTAGS.es : []).join(" ");
+      const XP = Xj((s1.SIGNATURES && s1.SIGNATURES[X3.role] || s1.SIGNATURE)[XD === "es" ? "es" : "en"]).replace(/\s*\|\s*\{(?:phone|email)\}/g, "");
+      const XS = [...new Set((isLO() ? HT.core_lo : HT.core).concat(HT[Xw.cat] || [], XD !== "en" ? isLO() ? HT.es_lo : HT.es : []))].join(" ");
       return XZ.join("\n\n") + "\n\n" + XP + "\n\n" + XS;
     }
     function Xo() {
-      const Xd = X9().kind === "cover" ? [["single", "Single image"]] : [["single", "Single image"], ["carousel", "Carousel"], ["video", "Video"]];
+      const Xd = X9().kind === "cover" ? [["single", "Single image"]] : [["single", "Single image"]].concat(MO ? [["motion", "Animated"]] : [], [["carousel", "Carousel"], ["video", "Brand my video"]]);
       if (!Xd.some(Xi => Xi[0] === X3.mode)) {
         X3.mode = "single";
       }
@@ -912,7 +971,16 @@
             }
           })();
         }
+        const was = X3.mode;
         X3.mode = Xi.dataset.m;
+        if (X3.mode === "motion" && was !== "motion") {
+          mo.back = X3.format;
+          X3.format = "story";
+          mo.t = 0;
+          mo.edit = "";
+        } else if (was === "motion" && X3.mode !== "motion") {
+          X3.format = mo.back || X3.format;
+        }
         Xo();
         XX();
         Xx();
@@ -923,18 +991,26 @@
       s6("#vidPanel").hidden = !Xw;
       s6("#carStrip").hidden = !XD;
       s6("#vidBar").hidden = !Xw;
-      s6("#preview").hidden = Xw;
+      const Xm2 = X3.mode === "motion";
+      s6("#preview").hidden = Xw || Xm2;
       s6("#vidCanvas").hidden = !Xw;
       s6("#dlPdf").hidden = !XD;
-      s6("#pack").hidden = XD || Xw;
+      s6("#pack").hidden = XD || Xw || Xm2;
       s6("#formats").hidden = Xw;
-      s6("#dl").textContent = XD ? "Download carousel (zip)" : Xw ? "Export video" : "Download PNG";
+      s6("#moCanvas").hidden = s6("#moBar").hidden = s6("#moPanel").hidden = s6("#dlCover").hidden = !Xm2;
+      s6("#dl").textContent = XD ? "Download carousel (zip)" : Xw ? "Export video" : Xm2 ? "Download video" : "Download PNG";
+      share.set(null);
     }
     const XV = new Map();
+    const loanLines = () => isLO() ? s0.loanLines(Object.assign({}, XQ(), { vaLine: X9().va }), X3.lang) : null;
     function Xh() {
-      if (!X3.slides || X3.slidesFor !== X3.template) {
+      const L2 = X3.lang === "es" ? "es" : "en";
+      const same = X3.slides && JSON.stringify(X3.slides) === slidesKey;
+      if (!X3.slides || X3.slidesFor !== X3.template || same && X3.slidesLang !== L2) {
         X3.slides = X2.defaultSlides(X9(), Object.assign({}, s0.SAMPLE, XQ()), X3.lang === "es" ? "es" : "en");
         X3.slidesFor = X3.template;
+        X3.slidesLang = L2;
+        slidesKey = JSON.stringify(X3.slides);
         X3.cur = 0;
         Xu();
       }
@@ -960,11 +1036,14 @@
         eyebrow: XI(),
         lang: X3.lang === "es" ? "es" : "en",
         data: Object.assign({}, s0.SAMPLE, XQ()),
-        profile: st(),
+        profile: prof(),
+        loanLines: loanLines(),
         assets: {
           lockupH: sU.lockupH,
           lockupHRev: sU.lockupHRev,
-          headshot: sU.headshot
+          mortColor: sU.mortColor,
+          mortRev: sU.mortRev,
+          headshot: isLO() ? loShot() : sU.headshot
         }
       });
     }
@@ -1001,6 +1080,7 @@
         });
       }, 180);
     }
+    let slidesKey = "";
     const Xy = [["content", "Text"], ["photo", "Photo"], ["details", "Listing details"], ["contact", "Contact card"]];
     function Xu() {
       if (!X3.slides) {
@@ -1056,11 +1136,20 @@
       });
       s6("#addSlide").disabled = Xd >= 9;
     }
+    const slideShots = () => isLO() ? Array.from({ length: X3.slides.length + 1 }, (q, i) => { const c = document.createElement("canvas"); Xf(c, i); return c; }) : [];
     async function XC(Xd) {
       Xh();
+      // A slide that still shows its instructions is not ready to post.
+      const raw = X3.slides.findIndex(q => q.hint && q.body === q.hint);
+      if (raw > -1) {
+        X3.cur = raw + 1;
+        Xx();
+        X8("Slide " + (raw + 2) + " still shows the instructions. Write your own line there, or remove the slide, then download.");
+        return false;
+      }
       const XD = X3.slides.length + 1;
       const Xw = document.createElement("canvas");
-      const Xi = sO(X3.template, "carousel", X3.format, X3.lang);
+      const Xi = fileName(X3.template, "carousel", X3.format, X3.lang);
       if (Xd === "pdf") {
         if (!window.jspdf) {
           X8("The PDF tool did not load.");
@@ -1081,7 +1170,7 @@
           }
           XS.addImage(Xw.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, XP.w, XP.h);
         }
-        return sR(Xi + ".pdf", XS.output("blob"), X8);
+        return sR(Xi + ".pdf", XS.output("blob"), X8).then(ok => ok && keep("Carousel PDF", Xi + ".pdf", X3.format, slideShots()));
       }
       if (!window.JSZip) {
         X8("The zip tool did not load.");
@@ -1093,9 +1182,11 @@
         XZ.file(Xi + "_" + String(Xn + 1).padStart(2, "0") + ".png", await sE(Xw));
       }
       XZ.file(Xi + "_caption.txt", s6("#caption").textContent);
-      return sR(Xi + ".zip", await XZ.generateAsync({
+      const ok = await sR(Xi + ".zip", await XZ.generateAsync({
         type: "blob"
       }), X8);
+      if (ok) keep("Carousel", Xi + ".zip", X3.format, slideShots());
+      return ok;
     }
     const XL = {
       "9x16": [1080, 1920, "Reels, TikTok, Stories 9:16"],
@@ -1112,8 +1203,9 @@
     function XR() {
       const Xd = Object.assign({}, s0.SAMPLE, XQ());
       const XD = X3.vhead ?? XI();
-      const Xw = X3.vsub ?? [Xd.address, Xd.price].filter(Boolean).join("  |  ");
-      return Object.assign({}, X3.vopt, {
+      const tf = X9().fields || [];
+      const Xw = X3.vsub ?? ([tf.includes("address") && Xd.address, tf.includes("price") && Xd.price].filter(Boolean).join("  |  ") || (MO ? MO.hookText(X9(), XQ(), X3.lang).replace(/\*/g, "") : ""));
+      return Object.assign({}, X3.vopt, isLO() ? { fine: loanLines().join("  |  ") } : {}, {
         fit: X3.vfit,
         headline: XD,
         subline: Xw
@@ -1134,11 +1226,12 @@
         t: Xd.currentTime || 0,
         dur: Xd.duration || 0,
         opt: XR(),
-        profile: st(),
+        profile: prof(),
         assets: {
-          lockupHRev: sU.lockupHRev,
+          lockupHRev: isLO() ? sU.mortRev : sU.lockupHRev,
+          markScale: isLO() ? 1.7 : 1,
           iconReverse: sU.iconReverse,
-          headshot: sU.headshot
+          headshot: isLO() ? loShot() : sU.headshot
         }
       });
       if (!Xq) {
@@ -1214,8 +1307,417 @@
         s6("#vidSub").value = Xd.subline;
       }
     }
+    // ---------- the loan officer checks ----------
+    function figures() {
+      if (!isLO() || !s0.figures) return [];
+      const extra = [];
+      if (X3.mode === "carousel" && X3.slides) X3.slides.forEach((q, i) => ["title", "body", "features"].forEach(k => q[k] && extra.push(["Slide " + (i + 2), q[k]])));
+      if (X3.mode === "video") extra.push(["Banner headline", X3.vhead], ["Banner second line", X3.vsub]);
+      return s0.figures(X9(), X3.data, "lo", extra);
+    }
+    function problem() {
+      if (!isLO()) return "";
+      const p = loInfo();
+      if (!p.name) return "Add the loan officer's name as it appears in NMLS.";
+      if (!String(p.nmls || "").replace(/[^0-9]/g, "")) return "Add the loan officer's own NMLS number. It has to be on every mortgage ad.";
+      const f = figures()[0];
+      return f ? "Take this out before you post: \u201c" + f.text + "\u201d in " + f.label + ". It reads as " + f.what + ", and loan officer posts never carry rates, payments, down payment figures or promises. Ask people to message you instead." : "";
+    }
+    function warn() {
+      const q = s6("#postWarn"), t = problem();
+      q.hidden = !t;
+      q.textContent = t;
+      const other = !isLO() && me().role === "lo";
+      s6("#roleNote").textContent = isLO() ? "Loan officer posts carry only iMath Group powered by Cornerstone First Mortgage, your NMLS number and Equal Housing Lender. They go out from the loan officer's own page; realtors can share them from there." : other ? "Heads up: your profile is a loan officer. These posts carry United Real Estate Gallery, so switch to Loan officer posts, or pick a realtor in My profile." : "Realtor posts carry iMath Group with United Real Estate Gallery and the brokerage license line.";
+    }
+    function gate() {
+      const t = problem();
+      if (t) X8(t);
+      return !t;
+    }
+    // Every loan officer download leaves a small dated sample behind (Florida keeps mortgage ads for two years).
+    async function keep(kind, file, size, shots, caption, post) {
+      if (!isLO() || !window.iMathAds) return;
+      const p = loProfile();
+      try {
+        await window.iMathAds.add({ who: p.agentName, nmls: p.nmls, post: post || X9().name, kind, size, lang: X3.lang, file, caption: caption || s6("#caption").textContent, shots });
+      } catch (e) {}
+      adInfo();
+    }
+    async function adInfo() {
+      const q = s6("#adPanel");
+      q.hidden = !isLO() || !window.iMathAds;
+      if (q.hidden) return;
+      const i = await window.iMathAds.info(), day = v => new Date(v).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+      const old = i.unsaved > 0 && Date.now() - new Date(i.saved || i.first).getTime() > 30 * 864e5;
+      s6("#adCount").textContent = i.count ? i.count + (i.count === 1 ? " ad" : " ads") + " since " + day(i.first) : "Nothing yet";
+      s6("#adDl").disabled = !i.count;
+      s6("#adNote").textContent = "Florida asks mortgage advertisers to keep a sample of every ad for two years, so each download here saves a small dated copy with its caption. The copies live in this browser only. " + (i.saved ? "Last downloaded " + day(i.saved) + ". " : "") + (old ? "It has been over a month: download the file now and put it in your compliance folder." : "Download the file once a month and put it in your compliance folder.") + (i.temporary ? " This browser is not letting the page save, so download the file before you close it." : "");
+      s6("#adNote").classList.toggle("due", old || i.temporary);
+    }
+
+    // ---------- share straight from a phone ----------
+    const share = {
+      file: null,
+      can(f) {
+        try {
+          // Claude's own page frame does not allow sharing, only the website does.
+          return !!((!window.claude || window.claude.byok) && navigator.canShare && navigator.share && matchMedia("(pointer: coarse)").matches && navigator.canShare({ files: [f] }));
+        } catch (e) {
+          return false;
+        }
+      },
+      make(name, blob) {
+        try {
+          return new File([blob], name, { type: blob.type });
+        } catch (e) {
+          return null;
+        }
+      },
+      // A picture can be shared any time. A video has to be made first.
+      set(name, blob) {
+        const f = name && blob ? this.make(name, blob) : null;
+        this.file = f && this.can(f) ? f : null;
+        const probe = !this.file && X3.mode === "single" && this.make("a.png", new Blob([new Uint8Array(8)], { type: "image/png" }));
+        s6("#share").hidden = !(this.file || probe && this.can(probe));
+      },
+      async go() {
+        if (!gate()) return;
+        if (X3.mode === "single") {
+          const n = fileName(X3.template, X3.format, X3.lang) + ".png";
+          this.file = this.make(n, await sE(X5));
+          keep("Image", n, X3.format, [X5]);
+        }
+        if (!this.file) return;
+        try {
+          await navigator.clipboard.writeText(s6("#caption").textContent);
+          X8("Caption copied. Paste it into your post.");
+        } catch (e) {}
+        try {
+          await navigator.share({ files: [this.file] });
+        } catch (e) {
+          if (e && e.name !== "AbortError") X8("Sharing is blocked here. The file is in your downloads.");
+        }
+      }
+    };
+
+    // ---------- animated posts ----------
+    const still = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const clock = v => Math.floor(v / 60) + ":" + String(Math.floor(v % 60)).padStart(2, "0");
+    function moBuild() {
+      mo.scene = MO.build({ template: X3.template, format: X3.format, lang: X3.lang, data: XQ(), assets: XN(), brand: isLO() ? "mortgage" : undefined });
+      const c = s6("#moCanvas");
+      if (c.width !== mo.scene.w || c.height !== mo.scene.h) {
+        c.width = mo.scene.w;
+        c.height = mo.scene.h;
+      }
+    }
+    function moPaint() {
+      if (!mo.scene) return;
+      const x = s6("#moCanvas").getContext("2d");
+      x.setTransform(1, 0, 0, 1, 0, 0);
+      x.globalAlpha = 1;
+      mo.scene.draw(x, mo.t);
+      s6("#moTime").textContent = clock(mo.t) + " / " + clock(mo.scene.dur);
+      if (!mo.drag) s6("#moSeek").value = Math.round(mo.t / mo.scene.dur * 1000);
+    }
+    function moLoop(now) {
+      if (!mo.on) return;
+      if (X3.mode !== "motion" || sx !== "social" || document.hidden) {
+        moPause();
+        return;
+      }
+      if (mo.audio) mo.t = mo.audio.ac.currentTime - mo.audio.t0;
+      else mo.t += Math.min(0.1, (now - mo.last) / 1000);
+      mo.last = now;
+      if (mo.t >= mo.scene.dur) {
+        if (mo.audio) {
+          mo.t = mo.scene.dur - 0.05;
+          moPaint();
+          moPause();
+          return;
+        }
+        mo.t = 0;
+      }
+      moPaint();
+      requestAnimationFrame(moLoop);
+    }
+    function moPlay() {
+      if (mo.on || !mo.scene) return;
+      mo.on = true;
+      mo.last = performance.now();
+      s6("#moPlay").textContent = "Pause";
+      requestAnimationFrame(moLoop);
+    }
+    function moPause() {
+      mo.on = false;
+      if (mo.audio) {
+        try {
+          mo.audio.src.stop();
+          mo.audio.ac.close();
+        } catch (e) {}
+        mo.audio = null;
+      }
+      const b = s6("#moPlay");
+      if (b) b.textContent = "Play";
+    }
+    async function moListen() {
+      moPause();
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC || mo.sound === "none") {
+        X8(mo.sound === "none" ? "Pick a sound first." : "This browser cannot play the sound here.");
+        return;
+      }
+      const ac = new AC();
+      ac.resume();
+      X8("Getting the music ready...");
+      try {
+        const buf = await MO.track(mo.scene, mo.sound);
+        const src = ac.createBufferSource();
+        src.buffer = buf;
+        src.connect(ac.destination);
+        await ac.resume();
+        mo.audio = { ac, src, t0: ac.currentTime + 0.05 };
+        src.start(mo.audio.t0);
+        mo.t = 0;
+        X8("");
+        moPlay();
+      } catch (e) {
+        ac.close();
+        X8("The sound could not play here. The download can still carry it.");
+      }
+    }
+    function moShow() {
+      const from = mo.edit;
+      moPause();
+      moBuild();
+      // While someone is typing, hold on the finished frame so they read their own words.
+      if (from) mo.t = from === "hook" ? mo.scene.marks.hook - 0.4 : mo.scene.marks.main - 0.4;
+      mo.t = Math.min(mo.t, mo.scene.dur - 0.05);
+      mo.edit = "";
+      moPaint();
+      const F = s0.FORMATS[X3.format];
+      s6("#sizeInfo").textContent = F.w + " × " + F.h + " px video, " + Math.round(mo.scene.dur) + " seconds";
+      s6("#useInfo").textContent = { story: "Reels, Stories, TikTok, YouTube Shorts", feed: "Instagram and Facebook feed", square: "Facebook, LinkedIn, Instagram feed" }[X3.format] || F.use;
+      s6("#caption").textContent = Xv(X3.template, X3.lang);
+      if (!from && !still() && !mo.busy && sx === "social") moPlay();
+    }
+    function moFields() {
+      if (!MO) return;
+      const t = X9(), L = X3.lang === "both" ? ["en", "es"] : [X3.lang];
+      s6("#moHook").innerHTML = L.map(l => { const k = t.id + "_hook_" + l; return "<label class=\"full\">Opening line" + " <span class=\"tag\">" + l.toUpperCase() + "</span><input type=\"text\" data-h=\"" + k + "\" maxlength=\"70\" value=\"" + s9(X3.data[k] !== undefined ? X3.data[k] : t.hook ? t.hook[l] : "") + "\"></label>"; }).join("");
+      s7("#moHook [data-h]").forEach(q => q.addEventListener("input", () => {
+        X3.data[q.dataset.h] = q.value;
+        mo.edit = "hook";
+        XM();
+      }));
+      s6("#moSounds").innerHTML = MO.SOUNDS.map(([k, n]) => "<button type=\"button\" class=\"chip\" data-s=\"" + k + "\" aria-pressed=\"" + (k === mo.sound) + "\">" + n + "</button>").join("");
+      s7("#moSounds .chip").forEach(q => q.onclick = () => {
+        mo.sound = q.dataset.s;
+        s8.set("imath_social_sound", mo.sound);
+        s7("#moSounds .chip").forEach(z => z.setAttribute("aria-pressed", z === q));
+        if (mo.audio) mo.sound === "none" ? moPause() : moListen();
+      });
+    }
+    const frame = t => { const c = document.createElement("canvas"); c.width = mo.scene.w; c.height = mo.scene.h; mo.scene.draw(c.getContext("2d"), t); return c; };
+    async function moExport() {
+      if (mo.busy) {
+        mo.stop = true;
+        return;
+      }
+      if (!gate()) return;
+      moPause();
+      moBuild();
+      const scene = mo.scene, b = s6("#dl");
+      const name = fileName(X3.template, "animated", X3.format, X3.lang);
+      const shots = [scene.marks.hook - 0.4, scene.marks.main - 0.4, scene.dur - 0.1].map(frame), cap = s6("#caption").textContent, post = X9().name, size = X3.format;
+      mo.busy = true;
+      mo.stop = false;
+      share.set(null);
+      b.textContent = "Cancel";
+      X8("Making your video...");
+      try {
+        const r = await MO.exportVideo(scene, { sound: mo.sound, canceled: () => mo.stop, progress: p => X8("Making your video: " + Math.min(99, Math.round(p * 100)) + "%. Keep this page open.") });
+        if (!r) X8("Canceled. Nothing was saved.");
+        else {
+          share.set(name + "." + r.ext, r.blob);
+          const ok = await sR(name + "." + r.ext, r.blob, X8);
+          if (ok) keep("Animated post", name + "." + r.ext, size, shots, cap, post);
+          if (ok && r.ext === "webm") X8("Saved as WebM, the only format this browser makes. Instagram needs MP4, so open the studio in Chrome, Edge or Safari for that.");
+          else if (ok && r.wantedSound && !r.sound) X8("Saved " + name + "." + r.ext + ". This browser could not add the music, so the video is silent. Add a song when you post it.");
+        }
+      } catch (e) {
+        X8(e && /browser/.test(e.message || "") ? e.message : "The video could not be made here. Try Chrome or Edge on a computer.");
+      }
+      mo.busy = false;
+      if (X3.mode === "motion") {
+        b.textContent = "Download video";
+        moPaint();
+      }
+    }
+
+    // ---------- every post, with pictures ----------
+    const gal = { key: "", run: 0 };
+    function gallery() {
+      const box = s6("#gallery");
+      if (!box.open) return;
+      const p = who(), key = [X3.role, X3.lang, window.iMathTheme ? window.iMathTheme.name : "", p.agentName, p.nmls].join("|");
+      if (gal.key === key) return;
+      gal.key = key;
+      const run = ++gal.run, by = {};
+      tpls().filter(t => t.kind !== "cover").forEach(t => (by[t.cat] = by[t.cat] || []).push(t));
+      s6("#galGrid").innerHTML = Object.entries(by).map(([c, l]) => "<div class=\"galcat\"><b>" + s9(c) + "</b><div class=\"galrow\">" + l.map(t => "<button type=\"button\" class=\"galcard\" data-t=\"" + t.id + "\" aria-pressed=\"" + (t.id === X3.template) + "\"><img alt=\"\"><span>" + s9(t.name) + "</span></button>").join("") + "</div></div>").join("");
+      const cards = s7("#galGrid .galcard"), big = document.createElement("canvas"), small = document.createElement("canvas");
+      cards.forEach(q => q.onclick = () => {
+        choose(q.dataset.t);
+        s6("#social .builder").scrollIntoView({ behavior: still() ? "auto" : "smooth", block: "start" });
+      });
+      let i = 0;
+      (function next() {
+        if (run !== gal.run || i >= cards.length) return;
+        const q = cards[i++];
+        try {
+          XJ(big, q.dataset.t, "feed", X3.lang);
+          small.width = 324;
+          small.height = 405;
+          const x = small.getContext("2d");
+          x.imageSmoothingQuality = "high";
+          x.drawImage(big, 0, 0, 324, 405);
+          q.querySelector("img").src = small.toDataURL("image/jpeg", 0.84);
+        } catch (e) {}
+        setTimeout(next, 12);
+      })();
+    }
+
+    // ---------- the switch and the loan officer's details ----------
+    function today() {
+      const w = WEEK[X3.role][new Date().getDay()], day = new Date().toLocaleDateString("en-US", { weekday: "long" });
+      const q = s6("#todayPlan"), l = w.slice(1).map(id => tpls().find(t => t.id === id)).filter(Boolean);
+      q.hidden = !s0.forRole;
+      q.innerHTML = "<b>" + day + " idea</b><span>" + s9(w[0]) + "</span>" + l.map(t => "<button type=\"button\" class=\"chip\" data-t=\"" + t.id + "\">" + s9(t.name) + "</button>").join("");
+      q.querySelectorAll(".chip").forEach(z => z.onclick = () => choose(z.dataset.t));
+    }
+    const LOF = ["name", "title", "nmls", "phone", "email", "social"];
+    function loPanel() {
+      s6("#loPostPanel").hidden = !isLO();
+      s7("#postRole .chip").forEach(q => q.setAttribute("aria-pressed", q.dataset.r === X3.role));
+      s6("#postRole").hidden = !s0.forRole;
+      const p = loInfo(), list = loList();
+      s6("#lp_who").innerHTML = list.map(q => "<option value=\"" + s9(q.id) + "\">" + s9(q.name) + "</option>").join("") + "<option value=\"other\">Other loan officer</option>";
+      s6("#lp_who").value = list.some(q => q.id === lo.id) ? lo.id : "other";
+      LOF.forEach(k => { const q = s6("#lp_" + k); if (document.activeElement !== q) q.value = p[k] || ""; });
+      s6("#lp_spanish").checked = !!p.spanish;
+      s6("#lp_photoName").textContent = loPhoto ? "Using the photo you uploaded." : loShot() ? "Using the headshot on file. Upload a different one if you like." : "Upload a headshot. Initials show until you do.";
+      s6("#lp_box").open = !p.name || !p.nmls;
+      if (sx === "social") s6("#profile").hidden = isLO() && me().role !== "lo";
+      adInfo();
+      today();
+    }
+    function loSave() {
+      s8.set(KEYLO, lo);
+      X3.vsub = null;
+    }
+    function all() {
+      Xo();
+      Xs();
+      XX();
+      Xg();
+      Xx();
+      gallery();
+    }
+    function setRole(role) {
+      if (!s0.forRole) return;
+      X3.last[X3.role] = X3.template;
+      X3.role = role === "lo" ? "lo" : "re";
+      s8.set(KEYROLE, X3.role);
+      X3.template = X3.last[X3.role];
+      X3.slides = null;
+      X3.vhead = null;
+      X3.vsub = null;
+      mo.t = 0;
+      mo.edit = "";
+      if (!sj.social) return;
+      loPanel();
+      all();
+    }
     return {
+      isLO,
+      loMe: () => me().role === "lo",
+      // The roster picker in My profile sets the side of the kit too.
+      fromRoster: function (role, id) {
+        if (role === "lo") {
+          lo.id = id;
+          lo.edits = {};
+          loPhoto = null;
+          s8.set(KEYLO, lo);
+        }
+        setRole(role);
+      },
+      sync: function () {
+        if (sj.social) {
+          loPanel();
+          Xx();
+        }
+      },
+      setRole,
+      mo,
+      gate,
+      problem,
+      choose,
       init: function () {
+        s7("#postRole .chip").forEach(q => q.onclick = () => setRole(q.dataset.r));
+        s6("#gallery").addEventListener("toggle", gallery);
+        s6("#lp_who").onchange = q => {
+          lo.id = q.target.value;
+          lo.edits = {};
+          loPhoto = null;
+          loSave();
+          loPanel();
+          Xx();
+          gallery();
+        };
+        LOF.forEach(k => s6("#lp_" + k).addEventListener("input", q => {
+          lo.edits[k] = q.target.value.trim();
+          loSave();
+          XM();
+        }));
+        s6("#lp_spanish").onchange = q => {
+          lo.edits.spanish = q.target.checked;
+          loSave();
+          Xx();
+        };
+        s6("#lp_photoIn").addEventListener("change", async q => {
+          const f = q.target.files[0], r = f && await sq(f, 900, true);
+          if (r) {
+            loPhoto = r.img;
+            if (r.cut) loPhoto.__cut = true;
+            loPanel();
+            Xx();
+          } else if (f) s6("#lp_photoName").textContent = "That file could not be read. Try a JPG or PNG.";
+        });
+        s6("#moPlay").onclick = () => mo.on ? moPause() : moPlay();
+        s6("#moListen").onclick = moListen;
+        s6("#moSeek").addEventListener("input", q => {
+          mo.drag = true;
+          moPause();
+          mo.t = Math.min(mo.scene.dur - 0.05, +q.target.value / 1000 * mo.scene.dur);
+          moPaint();
+        });
+        s6("#moSeek").addEventListener("change", () => mo.drag = false);
+        s6("#dlCover").onclick = async () => {
+          if (!gate()) return;
+          const c = frame(mo.scene.cover), n = fileName(X3.template, "cover", X3.format, X3.lang) + ".png";
+          if (await sR(n, await sE(c), X8)) keep("Video cover", n, X3.format, [c]);
+        };
+        s6("#share").onclick = () => share.go();
+        s6("#adDl").onclick = async () => {
+          const z = await window.iMathAds.zip();
+          if (z && await sR("iMath_Ad_Records_" + new Date().toISOString().slice(0, 10) + ".zip", z, X8)) {
+            window.iMathAds.saved();
+            adInfo();
+          }
+        };
+        loPanel();
         Xo();
         Xs();
         XX();
@@ -1242,7 +1744,7 @@
           Xh();
           Xx();
         };
-        s6("#dlPdf").onclick = () => XC("pdf");
+        s6("#dlPdf").onclick = () => gate() && XC("pdf");
         s6("#vidIn").addEventListener("change", Xd => {
           const XD = Xd.target.files[0];
           if (XD) {
@@ -1338,8 +1840,8 @@
             X8("That file could not be read. Try a JPG or PNG.");
           }
         });
-        s6("#copyCap").onclick = () => sK(s6("#caption").textContent, X8, "Caption copied.");
-        s6("#dl").onclick = async () => X3.mode === "carousel" ? XC("zip") : X3.mode === "video" ? async function () {
+        s6("#copyCap").onclick = () => gate() && sK(s6("#caption").textContent, X8, "Caption copied.");
+        s6("#dl").onclick = async () => X3.mode === "motion" ? moExport() : !gate() ? null : X3.mode === "carousel" ? XC("zip") : X3.mode === "video" ? async function () {
           const Xd = XE();
           const XD = XO();
           if (!Xq) {
@@ -1422,32 +1924,42 @@
           const Xb = new Blob(XP, {
             type: XT
           });
-          await sR(sO(X3.template, "video", X3.vfmt) + "." + XW, Xb, X8);
+          const vName = fileName(X3.template, "video", X3.vfmt) + "." + XW;
+          share.set(vName, Xb);
+          if (await sR(vName, Xb, X8)) keep("Branded video", vName, X3.vfmt, [XD]);
           if (XW === "webm") {
             X8("Saved as WebM, the format this browser records. Instagram needs MP4: open the Claude desktop app or Safari to export MP4, or convert it with a free converter.");
           }
-        }() : sR(sO(X3.template, X3.format, X3.lang) + ".png", await sE(X5), X8);
+        }() : async function () {
+          const n = fileName(X3.template, X3.format, X3.lang) + ".png", b = await sE(X5);
+          if (await sR(n, b, X8)) keep("Image", n, X3.format, [X5]);
+        }();
         s6("#pack").onclick = async () => {
           if (!sX || !window.JSZip) {
             X8("The starter pack needs downloads, which this view does not allow.");
             return;
           }
+          if (!gate()) return;
           const Xd = s6("#pack");
           Xd.disabled = true;
           X8("Building your starter pack...");
           try {
             const XD = new JSZip();
             const Xw = document.createElement("canvas");
-            for (const Xi of s0.TEMPLATES) {
+            const list = tpls().filter(Xi => !isLO() || !s0.figures(Xi, X3.data, "lo").length);
+            for (const Xi of list) {
+              X8("Building your starter pack: " + (list.indexOf(Xi) + 1) + " of " + list.length + "...");
               for (const XZ of Xi.formats || ["feed", "story"]) {
                 XJ(Xw, Xi.id, XZ, X3.lang);
-                XD.file(Xi.cat + "/" + sO(Xi.id, XZ, X3.lang) + ".png", await sE(Xw));
+                XD.file(Xi.cat + "/" + fileName(Xi.id, XZ, X3.lang) + ".png", await sE(Xw));
+                if (XZ === "feed") await keep("Starter pack", fileName("starter_pack", X3.lang) + ".zip", XZ, [Xw], Xv(Xi.id, X3.lang), Xi.name);
               }
               if (Xi.id !== "profile_cover") {
                 XD.file(Xi.cat + "/" + Xi.id + "_caption_" + X3.lang + ".txt", Xv(Xi.id, X3.lang));
               }
             }
-            await sR(sO("starter_pack", X3.lang) + ".zip", await XD.generateAsync({
+            XD.file("READ ME FIRST.txt", "These posts show sample words and numbers. Change every sample in the Marketing Studio before you post one.");
+            await sR(fileName("starter_pack", X3.lang) + ".zip", await XD.generateAsync({
               type: "blob"
             }), X8);
           } catch (XP) {
@@ -1457,11 +1969,18 @@
         };
         sN(() => {
           if (sx === "social") {
+            loPanel();
             Xx();
+            gallery();
           }
         });
+        s6("#adPanel").hidden = !isLO();
+        gallery();
       },
-      refresh: Xx,
+      refresh: function () {
+        loPanel();
+        Xx();
+      },
       buildCaption: Xv,
       st: X3,
       carExport: XC,
@@ -4582,12 +5101,28 @@
       return;
     }
     const X2 = window.iMathKit;
-    s6("#caplist").innerHTML = X2.TEMPLATES.filter(X6 => X6.id !== "profile_cover").map(X6 => "<article class=\"capcard\"><h3>" + X6.name + "<span>" + X6.cat + "</span></h3>" + ["en", "es"].map(X7 => "<div><div class=\"row\"><span class=\"lang\">" + (X7 === "en" ? "ENGLISH" : "ESPAÑOL") + "</span><button type=\"button\" class=\"mini\" data-copy=\"" + X6.id + "|" + X7 + "\">Copy</button></div><p>" + s9(s1.CAPTIONS[X6.id][X7].replace(/\{(\w+?)_(en|es)\}/g, "{$1}")) + "</p></div>").join("") + "</article>").join("");
+    // Captions and hashtags, one side at a time: realtor or loan officer.
+    const roles = !!X2.forRole;
+    const side = roles && sz.side === "lo" ? "lo" : "re";
+    const list = (roles ? X2.forRole(side) : X2.TEMPLATES).filter(X6 => X6.kind !== "cover");
+    // {lo_tip_title_en} reads better as {Tip title}
+    const nice = (X6, t) => t.replace(/\{(\w+?)(?:_(?:en|es))?\}/g, (m, k) => "{" + (X6.defs && X6.defs[k] ? X6.defs[k].label.replace(/ \(.*\)|, one per line/g, "") : k) + "}");
+    const sig = X8 => (s1.SIGNATURES && s1.SIGNATURES[side] || s1.SIGNATURE)[X8];
+    s6("#capRole").hidden = !roles;
+    s7("#capRole .chip").forEach(X6 => {
+      X6.setAttribute("aria-pressed", X6.dataset.r === side);
+      X6.onclick = () => {
+        sz.side = X6.dataset.r;
+        sz();
+      };
+    });
+    s6("#caplist").innerHTML = list.map(X6 => "<article class=\"capcard\"><h3>" + X6.name + "<span>" + X6.cat + "</span></h3>" + ["en", "es"].map(X7 => "<div><div class=\"row\"><span class=\"lang\">" + (X7 === "en" ? "ENGLISH" : "ESPAÑOL") + "</span><button type=\"button\" class=\"mini\" data-copy=\"" + X6.id + "|" + X7 + "\">Copy</button></div><p>" + s9(nice(X6, s1.CAPTIONS[X6.id][X7])) + "</p></div>").join("") + "</article>").join("");
     s6("#caplist").querySelectorAll("[data-copy]").forEach(X6 => X6.onclick = () => {
       const [X7, X8] = X6.dataset.copy.split("|");
-      sK(s1.CAPTIONS[X7][X8] + "\n\n" + s1.SIGNATURE[X8], X9 => X6.textContent = "Copied");
+      sK(nice(list.find(X9 => X9.id === X7), s1.CAPTIONS[X7][X8]) + "\n\n" + sig(X8), X9 => X6.textContent = "Copied");
     });
-    s6("#tagsets").innerHTML = [["Always use", "core"], ["Spanish posts", "es"], ["Listings", "Listings"], ["Buyer side", "Buyer Side"], ["Agent brand", "Agent Brand"], ["Education", "Education"], ["Values and seasonal", "Brand and Seasonal"]].map(([X6, X7]) => "<div class=\"tagset\"><div class=\"row\"><b>" + X6 + "</b><button type=\"button\" class=\"mini\" data-tags=\"" + X7 + "\">Copy</button></div><p>" + s1.HASHTAGS[X7].join(" ") + "</p></div>").join("");
+    const sets = side === "lo" ? [["Always use", "core_lo"], ["Spanish posts", "es_lo"], ["Teach", "Teach"], ["Loan options", "Loan Options"], ["Wins", "Wins"], ["Realtor partners", "Realtor Partners"], ["Local and personal", "Local and Personal"], ["Values and seasonal", "Brand and Seasonal"]] : [["Always use", "core"], ["Spanish posts", "es"], ["Listings", "Listings"], ["Buyer side", "Buyer Side"], ["Seller side", "Seller Side"], ["Agent brand", "Agent Brand"], ["Education", "Education"], ["Values and seasonal", "Brand and Seasonal"]];
+    s6("#tagsets").innerHTML = sets.filter(X6 => s1.HASHTAGS[X6[1]]).map(([X6, X7]) => "<div class=\"tagset\"><div class=\"row\"><b>" + X6 + "</b><button type=\"button\" class=\"mini\" data-tags=\"" + X7 + "\">Copy</button></div><p>" + s1.HASHTAGS[X7].join(" ") + "</p></div>").join("");
     s6("#tagsets").querySelectorAll("[data-tags]").forEach(X6 => X6.onclick = () => sK(s1.HASHTAGS[X6.dataset.tags].join(" "), () => X6.textContent = "Copied"));
     const X3 = X6 => (window.iMathTheme ? window.iMathTheme.std(X6) : null) || ASSETS_SRC[X6];
     s6("#lockupGrid").innerHTML = [["lockupH", "Lockup, horizontal", "light", "iMath_United_lockup_horizontal.svg"], ["lockupHRev", "Lockup, horizontal reverse", "dark", "iMath_United_lockup_horizontal_reverse.svg"], ["lockupV", "Lockup, stacked", "light", "iMath_United_lockup_stacked.svg"], ["lockupVRev", "Lockup, stacked reverse", "dark", "iMath_United_lockup_stacked_reverse.svg"], ["mortColor", "Mortgage lockup (loan officers only)", "light", "iMath_Cornerstone_mortgage_lockup.svg"]].map(([X6, X7, X8, X9]) => "<div class=\"logo\"><div class=\"well " + X8 + "\"><img src=\"" + X3(X6) + "\" alt=\"" + X7 + "\"></div><div class=\"cap2\"><span>" + X7 + "</span><button type=\"button\" class=\"mini\" data-dl=\"" + X6 + "|" + X9 + "\">SVG</button></div></div>").join("");
@@ -4901,6 +5436,7 @@
             sS.sync();
           }
         } catch (Xu) {}
+        sd.fromRoster(XM ? "lo" : "re", XJ.id);
         if (XM) {
           const XC = s8.get("imath_lo_card") || {};
           s8.set("imath_lo_card", Object.assign(XC, {
@@ -4992,6 +5528,7 @@
       sT.onChange(() => sA());
       sA();
     })();
+    if ((s8.get("imath_me") || {}).role === "lo") sz.side = "lo";
     sz();
     (async function () {
       if (location.protocol !== "file:") {
@@ -5007,6 +5544,7 @@
             sH.data = XX;
             su();
             sC();
+            sd.sync();
           }
         } catch (XU) {}
       }

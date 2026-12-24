@@ -1556,7 +1556,7 @@
     const NW = U7.owner ? "<details class=\"cr-slide-ed\"><summary>Owner only: edit the formulas</summary><textarea data-json style=\"min-height:220px;font:12px/1.4 ui-monospace,Menlo,monospace\">" + U3(JSON.stringify(NJ, null, 1)) + "</textarea><div class=\"actions\"><button class=\"mini\" type=\"button\" data-applyjson>Apply</button></div><div class=\"status\" data-jst></div></details>" : "";
     const NM = "<h3>Interactive tool</h3>" + NH + ND + UP(NJ, "name", "Tool name") + UP(NJ, "subtitle", "Subtitle") + UP(NJ, "category", "Label on the data sheet") + "<label>Prepared for (data sheet)<input type=\"text\" data-client value=\"" + U3(U7.client || "") + "\"></label>" + (NJ.inputs || []).map((Ns, NB) => "<label>" + U3(Ns.label) + " <small>(starting value)</small>" + (Ns.type === "select" ? "<select data-def=\"" + NB + "\">" + (Ns.options || []).map(NR => "<option value=\"" + U3(NR.value) + "\"" + (String(NR.value) === String(Ns.default) ? " selected" : "") + ">" + U3(NR.label) + "</option>").join("") + "</select>" : "<input type=\"text\" inputmode=\"" + (Ns.type === "month" ? "text" : "decimal") + "\" data-def=\"" + NB + "\" value=\"" + U3(Ns.default) + "\"" + (Ns.type === "month" ? " placeholder=\"YYYY-MM, blank for next month\"" : "") + ">") + "</label>").join("") + UP(NJ, "disclaimer", "Disclaimer", "area") + NW + "<p class=\"note\">Tools run only inside the iMath Marketing Studio. They belong to Elliot De la Cruz and iMath Group and cannot be exported.</p>";
     const Nz = Nl === "libtool" ? "<h3>Client</h3><label>Prepared for (shows on the data sheet)<input type=\"text\" data-client value=\"" + U3(U7.client || "") + "\" placeholder=\"Client name, optional\"></label>" + NW + "<p class=\"note\">Tools run only inside the iMath Marketing Studio. They belong to Elliot De la Cruz and iMath Group and cannot be exported.</p>" : NM;
-    const Nc = N0(NE, Nl, Nz, "<button class=\"btn green\" type=\"button\" data-dl=\"ds\">Download data sheet (PDF)</button>" + (NJ.extraSheets || []).map((Ns, NB) => "<button class=\"btn\" type=\"button\" data-xs=\"" + NB + "\">" + U3(Ns.button || "Download " + (Ns.label || "more") + " (PDF)") + "</button>").join("") + "<button class=\"btn ghost\" type=\"button\" data-dl=\"mine\">Save to my tools</button>" + (U7.owner ? "" : "<button class=\"btn ghost\" type=\"button\" data-dl=\"submit\">Submit for team approval</button>"));
+    const Nc = N0(NE, Nl, Nz, "<button class=\"btn green\" type=\"button\" data-dl=\"ds\">Download data sheet (PDF)</button>" + (NJ.extraSheets || []).map((Ns, NB) => "<button class=\"btn\" type=\"button\" data-xs=\"" + NB + "\">" + U3(Ns.button || "Download " + (Ns.label || "more") + " (PDF)") + "</button>").join("") + (NJ.copyLines ? "<button class=\"btn ghost\" type=\"button\" data-dl=\"copy\">Copy the figures</button>" : "") + "<button class=\"btn ghost\" type=\"button\" data-dl=\"mine\">Save to my tools</button>" + (U7.owner ? "" : "<button class=\"btn ghost\" type=\"button\" data-dl=\"submit\">Submit for team approval</button>"));
     let NO = {};
     let Nx = null;
     const Ng = window.iMathDataSheet;
@@ -1657,6 +1657,18 @@
         Ns.disabled = false;
       }
     });
+    const NCopy = NE.querySelector("[data-dl=copy]");
+    if (NCopy) {
+      NCopy.onclick = () => {
+        const Ns = U1.compute(NJ, NO);
+        const NB = (NJ.inputs || []).filter(NK => /^(deal|county|price|loan)$/.test(NK.id)).map(NK => U1.shown(NK, NO, Ns.scope)).join(" | ");
+        const NR = (Ns.tables[0] || {
+          rows: []
+        }).rows.map(NK => NK[0] + "  " + NK[1] + ": " + U1.fmt(NK[3], "currency2") + " (" + NK[4] + ")");
+        const NTot = (NJ.outputs || []).filter(NK => NK.highlight).map(NK => NK.label + ": " + U1.fmt(Ns.out[NK.id], NK.format));
+        U2.copyText([NJ.name, NB, ""].concat(NR, [""], NTot, ["", NJ.disclaimer || ""]).join("\n"), NK => Nc.st(/blocked/.test(NK || "") ? "Copying was blocked here. Try again in a moment." : "Figures copied."));
+      };
+    }
     NE.querySelector("[data-dl=mine]").onclick = () => {
       const Ns = UU("imath_cr_mytools") || [];
       const NB = {

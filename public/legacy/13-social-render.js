@@ -114,12 +114,19 @@
     J.drawImage(G, j1 ? U - j2 : U, M, j2, j0);
     return j2;
   }
+  const LOANCAT = ["Teach", "Loan Options", "Wins", "Realtor Partners", "Local and Personal"];
   const L = {
     Listings: ["photo", "photo", "details", "contact"],
     "Buyer Side": ["photo", "content", "contact"],
     "Agent Brand": ["content", "content", "contact"],
     Education: ["content", "content", "content", "contact"],
-    "Brand and Seasonal": ["content", "contact"]
+    "Brand and Seasonal": ["content", "contact"],
+    "Seller Side": ["content", "content", "contact"],
+    Teach: ["content", "content", "content", "contact"],
+    "Loan Options": ["content", "content", "content", "contact"],
+    Wins: ["photo", "content", "contact"],
+    "Realtor Partners": ["content", "content", "contact"],
+    "Local and Personal": ["photo", "content", "contact"]
   };
   function Y(J, G, U, M, j0, j1) {
     J.fillStyle = M ? H : "#f2f5f9";
@@ -158,13 +165,27 @@
       N(J, j1, j2 * 72, j2 * 158, j2 * 5);
     }
   }
+  // Loan officer pieces swap the brokerage lockup and license line for the mortgage ones.
+  let MORT = null;
   function k(J, G, U, M, j0, j1) {
     const j2 = G / 1080;
     const j3 = U - j2 * 118;
-    W(J, j0 ? M.lockupHRev : M.lockupH, j2 * 72, j3, j2 * 54);
-    Q(J, 400, j2 * 17, D);
-    J.fillStyle = j0 ? "#c9d6e4" : F;
-    J.fillText(C, j2 * 72, U - j2 * 38);
+    if (MORT) {
+      const lw = W(J, j0 ? M.mortRev : M.mortColor, j2 * 72, U - j2 * 132, j2 * 92);
+      let fs = j2 * 17;
+      const room = G - j2 * 72 * 2 - lw - j2 * 30 - (j1 ? 0 : j2 * 150);
+      for (Q(J, 400, fs, D); fs > j2 * 11 && MORT.some(x => J.measureText(x).width > room);) {
+        fs -= 0.5;
+        Q(J, 400, fs, D);
+      }
+      J.fillStyle = j0 ? "#c9d6e4" : F;
+      MORT.forEach((x, i) => J.fillText(x, j2 * 72 + lw + j2 * 30, U - j2 * 86 + (i - (MORT.length - 1) / 2) * fs * 1.45 + fs * 0.36));
+    } else {
+      W(J, j0 ? M.lockupHRev : M.lockupH, j2 * 72, j3, j2 * 54);
+      Q(J, 400, j2 * 17, D);
+      J.fillStyle = j0 ? "#c9d6e4" : F;
+      J.fillText(C, j2 * 72, U - j2 * 38);
+    }
     if (!j1) {
       Q(J, 800, j2 * 22, Z);
       J.fillStyle = j0 ? "#fff" : H;
@@ -196,15 +217,29 @@
   j.iMathSocialX = {
     defaultSlides: function (J, G, U) {
       const M = U === "es";
+      // Posts with their own slides start ready to post. The others start with a prompt to replace (hint).
+      if (J.slides) {
+        return J.slides[M ? "es" : "en"].map(q => ({ kind: "content", title: q[0], body: q[1] })).concat({
+          kind: "contact",
+          title: LOANCAT.includes(J.cat) ? M ? "Hablemos de su plan" : "Let's build your plan" : M ? "Tiene preguntas?" : "Have a question?",
+          body: M ? "Envíeme un mensaje hoy." : "Send me a message today."
+        });
+      }
       const j0 = (L[J.cat] || ["content", "contact"]).slice();
       const j1 = {
         photo: [M ? "Cada detalle cuenta" : "Every detail counts", M ? "Agregue una foto de la cocina, la sala o el patio." : "Add a kitchen, living room or backyard photo."],
         details: [M ? "Lo que obtiene" : "What you get", ""],
-        contact: [M ? "¿Listo para verla?" : "Want the full story?", M ? "Envíeme un mensaje hoy." : "Send me a message today."]
+        contact: [M ? (LOANCAT.includes(J.cat) ? "Hablemos de su plan" : "Listo para verla?") : LOANCAT.includes(J.cat) ? "Let's build your plan" : "Want the full story?", M ? "Envíeme un mensaje hoy." : "Send me a message today."]
       };
       const j2 = {
         Education: [[M ? "Paso 1" : "Step 1", M ? "Explique la primera idea en una o dos frases." : "Explain the first idea in one or two sentences."], [M ? "Paso 2" : "Step 2", M ? "Agregue el siguiente consejo práctico." : "Add the next practical tip."], [M ? "Paso 3" : "Step 3", M ? "Cierre con lo que deben hacer ahora." : "Close with what they should do now."]],
         "Agent Brand": [[M ? "Cómo trabajo" : "How I work", M ? "Cuente cómo guía a sus clientes paso a paso." : "Share how you guide clients step by step."], [M ? "Por qué lo hago" : "Why I do this", M ? "Una frase sobre lo que le motiva." : "One line about what drives you."]],
+        "Seller Side": [[M ? "Antes de poner el letrero" : "Before the sign goes up", M ? "Una o dos cosas que hacer primero." : "One or two things to do first."], [M ? "Lo que yo hago por usted" : "What I do for you", M ? "Precio, preparación y promoción, en ese orden." : "Pricing, prep and promotion, in that order."]],
+        Teach: [[M ? "Primero" : "First", M ? "Explique la primera idea con palabras sencillas." : "Explain the first idea in plain words."], [M ? "Después" : "Next", M ? "Lo que sigue y por qué importa." : "What comes next and why it matters."], [M ? "Guarde esto" : "Save this", M ? "Lo único que deben recordar." : "The one thing they should remember."]],
+        "Loan Options": [[M ? "Para quién es" : "Who it fits", M ? "Describa la situación, no a la persona." : "Describe the situation, not the kind of person."], [M ? "Lo que debe saber" : "What to know", M ? "Una regla o un requisito, en una frase. Sin tasas ni pagos." : "One rule or requirement, in one line. No rates or payments."], [M ? "El siguiente paso" : "The next step", M ? "Reúna sus documentos y haga una cita conmigo." : "Gather your documents and set up a call time with me."]],
+        Wins: [[M ? "Cómo llegamos aquí" : "How we got here", M ? "Un reto que resolvieron juntos, sin datos personales." : "One challenge you solved together, no personal details."]],
+        "Realtor Partners": [[M ? "Lo que usted puede esperar" : "What you can expect", M ? "Actualizaciones claras en cada paso." : "Clear updates at every step."], [M ? "Cuando algo se complica" : "When a file gets tricky", M ? "Usted se entera primero, junto con el plan." : "You hear it first, along with the plan."]],
+        "Local and Personal": [[M ? "Por qué importa" : "Why it matters", M ? "Una frase con sus propias palabras." : "One line in your own words."]],
         "Buyer Side": [[M ? "Cómo lo logramos" : "How we got here", M ? "Cuente en una o dos frases cómo ayudó a sus compradores a ganar esta casa." : "Tell in one or two lines how you helped your buyers win this home."]],
         "Brand and Seasonal": [[M ? "Nuestro compromiso" : "Our promise", M ? "Un mensaje breve para su comunidad." : "A short message for your community."]]
       }[J.cat] || [];
@@ -217,15 +252,17 @@
           return {
             kind: j6,
             title: j8[0],
-            body: j8[1]
+            body: j8[1],
+            hint: j8[1]
           };
         }
         if (j6 === "photo") {
-          const j9 = j5[j4++ % 3];
+          const j9 = LOANCAT.includes(J.cat) ? J.cat === "Wins" ? [M ? "El gran día" : "The big day", M ? "Agregue una foto del cierre, con permiso por escrito." : "Add a closing day photo, with written permission."] : [M ? "Así se ve" : "Here is a look", M ? "Agregue una foto suya o del lugar." : "Add a photo of you or the place."] : j5[j4++ % 3];
           return {
             kind: j6,
             title: j9[0],
-            body: j9[1]
+            body: j9[1],
+            hint: j9[1]
           };
         }
         const j7 = j1[j6] || ["", ""];
@@ -238,6 +275,7 @@
       });
     },
     drawSlide: function (J, j0) {
+      MORT = j0.loanLines || null;
       const j1 = j0.size;
       J.width = j1.w;
       J.height = j1.h;
@@ -430,6 +468,7 @@
       const j6 = U.t || 0;
       const j7 = U.dur || 0;
       const j8 = j3.fine || C;
+      const jMk = j4.markScale || 1;
       const j9 = (jV, jg) => {
         let jo = jV;
         for (Q(J, 400, jo, D); J.measureText(j8).width > jg && jo > jV * 0.55;) {
@@ -473,7 +512,7 @@
         J.restore();
         J.save();
         J.globalAlpha = Math.min(1, jj + 0.1);
-        W(J, j4.lockupHRev, jI, jI * 0.8, j2 * 58);
+        W(J, j4.lockupHRev, jI, jI * 0.8, j2 * 58 * jMk);
         J.restore();
       }
       if (j3.bug && j4.iconReverse) {
@@ -571,7 +610,7 @@
           J.fillText(j3.subline, j0 / 2, j1 / 2 + j2 * 90);
         }
         J.textAlign = "left";
-        W(J, j4.lockupHRev, j0 / 2 + (j4.lockupHRev ? (j4.lockupHRev.naturalWidth || j4.lockupHRev.width) * -60 * j2 / (j4.lockupHRev.naturalHeight || j4.lockupHRev.height) / 2 : 0), j1 * 0.72, j2 * 60);
+        W(J, j4.lockupHRev, j0 / 2 + (j4.lockupHRev ? (j4.lockupHRev.naturalWidth || j4.lockupHRev.width) * -60 * jMk * j2 / (j4.lockupHRev.naturalHeight || j4.lockupHRev.height) / 2 : 0), j1 * 0.72, j2 * 60 * jMk);
         J.restore();
       }
       if (jS > 0) {
@@ -600,7 +639,7 @@
           jN += j2 * 50;
         });
         J.textAlign = "left";
-        W(J, j4.lockupHRev, j0 / 2 - (j4.lockupHRev ? (j4.lockupHRev.naturalWidth || j4.lockupHRev.width) * 60 * j2 / (j4.lockupHRev.naturalHeight || j4.lockupHRev.height) : 0) / 2, jN + j2 * 30, j2 * 60);
+        W(J, j4.lockupHRev, j0 / 2 - (j4.lockupHRev ? (j4.lockupHRev.naturalWidth || j4.lockupHRev.width) * 60 * jMk * j2 / (j4.lockupHRev.naturalHeight || j4.lockupHRev.height) : 0) / 2, jN + j2 * 30, j2 * 60 * jMk);
         Q(J, 400, j2 * 20, D);
         J.fillStyle = "#c9d6e4";
         J.textAlign = "center";
