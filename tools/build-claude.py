@@ -23,10 +23,16 @@ def inline_script(code):
     # A literal "</script" inside the code would end the tag early.
     return "<script>\n" + code.replace("</script", "<\\/script").rstrip() + "\n</script>"
 
+SEARCH = ("iMath Group's marketing studio for realtors and loan officers: social posts, animated videos, business cards, "
+          "open house flyers, yard signs, email signatures, CMA and investor reports, listing videos and calculators for "
+          "Florida title fees, seller net and buyer cash to close. Pick a template, add details, download a branded file.")
 parts = [
+    '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">',
     "<title>iMath Marketing Studio</title>",
+    f'<meta name="claude:search" content="{SEARCH}">',
     "<!-- (c) 2026 Elliot De la Cruz and iMath Group. All rights reserved. Built from github.com/edelacruz9/iMathGroup (tools/build-claude.py). -->",
     "<style>\n" + (legacy / "base.css").read_text() + (legacy / "studio.css").read_text() + "</style>",
+    "</head>\n<body>",
     body,
 ]
 parts += [f'<script src="{u}"></script>' for u in cdn]
@@ -44,5 +50,5 @@ for name in (legacy / "ORDER.txt").read_text().split():
 
 out = repo / "dist-claude" / "studio.html"
 out.parent.mkdir(exist_ok=True)
-out.write_text("\n".join(parts) + "\n")
+out.write_text("\n".join(parts) + "\n</body>\n</html>\n")
 print(f"{out.relative_to(repo)}: {out.stat().st_size / 1e6:.1f} MB, {note}")
