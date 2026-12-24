@@ -162,16 +162,19 @@ export function mountConnections(runtime) {
     }
   };
   // One small search that proves the MLS answers with this agent's login.
+  // Flexmls needs property_type_codes and status_values on every listing search. Without both it only
+  // answers "Internal error", even for a good login.
+  const TEST_SEARCH = { _filter: "CloseDate Ge days(-7)", property_type_codes: ["A"], status_values: ["Closed"], _select: "ListingId", _limit: 1 };
   async function testMls(quiet) {
     if (!quiet) status("mls", "Testing with your MLS login...");
     try {
-      await mcp.callTool("RealMLS", "ListingsListingSearch", { _filter: "MlsStatus Eq 'Closed'", _select: "ListingId", _limit: 1 });
+      await mcp.callTool("RealMLS", "ListingsListingSearch", TEST_SEARCH);
       status("mls", "Connected. Your MLS answered with your login.", "ok");
       return true;
     } catch (err) {
       const code = (err && err.code) || "error";
       const why = (err && err.message) || code;
-      status("mls", code === "server_not_connected" ? "Not connected yet. Click Connect my MLS." : code === "needs_reauth" ? "Your MLS sign in expired. Click Connect my MLS to sign in again." : code === "forbidden" ? why : "You are signed in, but the MLS did not answer: " + why, "bad");
+      status("mls", code === "server_not_connected" ? "Not connected yet. Click Connect my MLS." : code === "needs_reauth" ? "Your MLS sign in expired. Click Connect my MLS to sign in again." : code === "forbidden" ? why : "You are signed in and your sign in is saved, but a test search did not pass: " + why + " Click Test to try again, or reload the page.", "bad");
       return false;
     }
   }
