@@ -194,7 +194,8 @@ async function toolCall(request, tool, env, cors) {
   if (!TOOLS.has(tool)) return reply({ error: `Unknown tool ${tool}`, code: "server_not_found" }, 404, cors);
   const token = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return reply({ error: "Sign in with Connect my MLS first.", code: "needs_reauth" }, 401, cors);
-  const args = await request.json().catch(() => ({}));
+  let args = await request.json().catch(() => ({}));
+  if (tool === "ListingsListingSearch") args = completeSearch(args);
 
   const mcpUrl = upstream(env) + "/mcp";
   const headers = {
@@ -207,13 +208,13 @@ async function toolCall(request, tool, env, cors) {
   const init = await rpc(mcpUrl, headers, {
     jsonrpc: "2.0", id: 1, method: "initialize",
     params: { protocolVersion: PROTOCOL, capabilities: {}, clientInfo: { name: "iMath Marketing Studio", version: "1.0" } },
-  });
+  }, "The MLS would not open a session");
   if (init.sessionId) headers["mcp-session-id"] = init.sessionId;
   if (init.result && init.result.protocolVersion) headers["mcp-protocol-version"] = init.result.protocolVersion;
   // Some servers require the initialized notice before tool calls; a refusal here is not fatal.
   await fetch(mcpUrl, { method: "POST", headers, body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) }).catch(() => {});
 
-  const call = await rpc(mcpUrl, headers, { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: tool, arguments: args || {} } });
+  const call = await rpc(mcpUrl, headers, { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: tool, arguments: args || {} } }, "The MLS could not run this request");
   const r = call.result;
   if (r && r.isError) {
     // The MLS answered, so the sign in is good. Pass its own words on; never treat them as a sign out.
@@ -229,8 +230,22 @@ async function toolCall(request, tool, env, cors) {
   return reply(hasBlocks ? { payload, content } : { payload }, 200, cors);
 }
 
-// One JSON-RPC request; understands both plain JSON and SSE answers.
-async function rpc(url, headers, body) {
+// Flexmls needs both property_type_codes and status_values on every listing search, and takes neither the
+// status nor the property type inside _filter. When something is missing it only answers "Internal error".
+// Pages saved in a browser before Dec 19 2026 still send such a test search, so it is completed here.
+function completeSearch(input) {
+  const args = input && typeof input === "object" && !Array.isArray(input) ? { ...input } : {};
+  if (/^\s*MlsStatus\s+Eq\s+'Closed'\s*$/i.test(args._filter || "")) {
+    args._filter = "CloseDate Ge days(-7)";
+    args.status_values = ["Closed"];
+  }
+  if (!Array.isArray(args.property_type_codes) || !args.property_type_codes.length) args.property_type_codes = ["A"];
+  if (!Array.isArray(args.status_values) || !args.status_values.length) args.status_values = ["Active"];
+  return args;
+}
+
+// One JSON-RPC request; understands both plain JSON and SSE answers. what names the step in an error.
+async function rpc(url, headers, body, what) {
   let res;
   try {
     res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body) });
@@ -262,7 +277,7 @@ async function rpc(url, headers, body) {
   }
   if (!res.ok && !msg) throw Object.assign(new Error(`The MLS answered ${res.status}${detail(raw) ? ": " + detail(raw) : ""}.`), { status: 502, code: res.status >= 500 ? "unavailable" : "error" });
   if (!msg) throw Object.assign(new Error("The MLS sent an answer the relay could not read."), { status: 502, code: "error" });
-  if (msg.error) throw Object.assign(new Error(clean(msg.error.message || "MLS error", 300)), { status: 502, code: "error" });
+  if (msg.error) throw Object.assign(new Error(`${what || "The MLS reported an error"}: ${clean(msg.error.message || "MLS error", 300)}${msg.error.code != null ? ` (code ${msg.error.code})` : ""}`), { status: 502, code: "error" });
   return { result: msg.result, sessionId };
 }
 
